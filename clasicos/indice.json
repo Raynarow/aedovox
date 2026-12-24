@@ -1,0 +1,17 @@
+[
+  {"id": "odisea-es", "lang": "es", "title": "La Odisea", "author": "Homero", "translator": "Luis Segalá y Estalella", "hours": 14, "tint": "#2f5d73"},
+  {"id": "iliada-es", "lang": "es", "title": "La Ilíada", "author": "Homero", "translator": "Luis Segalá y Estalella", "hours": 18, "tint": "#7d3b2e"},
+  {"id": "don-quijote-es", "lang": "es", "title": "Don Quijote de la Mancha", "author": "Miguel de Cervantes", "hours": 44, "tint": "#7a5a24"},
+  {"id": "martin-fierro-es", "lang": "es", "title": "Martín Fierro", "author": "José Hernández", "hours": 4, "tint": "#9a5a2c"},
+  {"id": "divina-comedia-es", "lang": "es", "title": "La Divina Comedia", "author": "Dante Alighieri", "translator": "Manuel Aranda y Sanjuán", "hours": 13, "tint": "#6a2c3a"},
+  {"id": "hamlet-es", "lang": "es", "title": "Hamlet", "author": "William Shakespeare", "translator": "Leandro Fernández de Moratín", "hours": 4, "tint": "#3b3f58"},
+  {"id": "alice-en", "lang": "en", "title": "Alice’s Adventures in Wonderland", "author": "Lewis Carroll", "hours": 3, "tint": "#3f6b53"},
+  {"id": "odyssey-en", "lang": "en", "title": "The Odyssey", "author": "Homer", "translator": "Samuel Butler", "hours": 13, "tint": "#2f5d73"},
+  {"id": "iliad-en", "lang": "en", "title": "The Iliad", "author": "Homer", "translator": "Samuel Butler", "hours": 17, "tint": "#7d3b2e"},
+  {"id": "divine-comedy-en", "lang": "en", "title": "The Divine Comedy", "author": "Dante Alighieri", "translator": "Henry Wadsworth Longfellow", "hours": 13, "tint": "#6a2c3a"},
+  {"id": "moby-dick-en", "lang": "en", "title": "Moby Dick", "author": "Herman Melville", "hours": 26, "tint": "#28506b"},
+  {"id": "meditations-en", "lang": "en", "title": "Meditations", "author": "Marcus Aurelius", "translator": "George Long", "hours": 5, "tint": "#5b4a68"},
+  {"id": "don-quixote-en", "lang": "en", "title": "Don Quixote", "author": "Miguel de Cervantes", "translator": "John Ormsby", "hours": 46, "tint": "#7a5a24"},
+  {"id": "casmurro-pt", "lang": "pt", "title": "Dom Casmurro", "author": "Machado de Assis", "hours": 8, "tint": "#6b3a4a"},
+  {"id": "cubas-pt", "lang": "pt", "title": "Memórias Póstumas de Brás Cubas", "author": "Machado de Assis", "hours": 7, "tint": "#46603a"}
+]

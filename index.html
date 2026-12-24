@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aedovox — Lector de texto a voz gratis para PDF y EPUB</title>
+  <meta name="description" content="Escuchá libros, documentos y apuntes con voces naturales. Gratis, sin registro y con procesamiento local. Compatible con PDF, EPUB, MOBI, Word, TXT y fotos de páginas.">
+  <link rel="canonical" href="https://aedovox.com/">
+  <meta name="theme-color" content="#16150f">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Aedovox">
+  <meta property="og:url" content="https://aedovox.com/">
+  <meta property="og:title" content="Aedovox — Lector de texto a voz gratis para PDF y EPUB">
+  <meta property="og:description" content="Escuchá libros, documentos y apuntes con voces naturales. Gratis, sin registro y con procesamiento local. Compatible con PDF, EPUB, MOBI, Word, TXT y fotos de páginas.">
+  <meta property="og:image" content="https://aedovox.com/img/og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Aedovox: escuchá tus PDF, EPUB y apuntes con voces naturales">
+  <meta property="og:locale" content="es_AR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {"@context":"https://schema.org","@type":"WebApplication","name":"Aedovox","url":"https://aedovox.com/",
+   "description":"Lector de texto a voz gratis para PDF, EPUB, MOBI, Word, TXT y fotos de páginas, con voces naturales que corren en tu dispositivo. Sin registro.",
+   "applicationCategory":"EducationalApplication","operatingSystem":"Web","inLanguage":["es","en"],"isAccessibleForFree":true,
+   "offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+   "featureList":["Texto a voz para PDF, EPUB, MOBI, Word, LibreOffice, RTF, HTML, FB2, Markdown y TXT","Lectura de fotos de páginas","OCR para PDF escaneados","Voces naturales en el dispositivo","Clonación de voz con consentimiento","Modo TDAH","Sin registro"],
+   "isBasedOn":"https://github.com/Raynarow/aedovox"}
+  </script>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tdah.css">
+</head>
+<body>
+  <a class="skip-link" href="#lib-content">Saltar al contenido</a>
+
+  <!-- ===== Biblioteca ===== -->
+  <div id="library" class="view">
+    <header class="topbar">
+      <h1 class="brand"><svg class="brand-logo" viewBox="-6 -6 1320 272" role="img" aria-label="Aedovox" xmlns="http://www.w3.org/2000/svg"><path fill="var(--brand, #E08A5B)" fill-rule="evenodd" d="M2 231L104 39Q123 0 168 0Q212 0 232 40L333 231Q346 260 319 260H279Q254 260 245 240L175 98Q168 85 161 98L91 240Q82 260 57 260H17Q-10 260 2 231Z"/><path fill="currentColor" fill-rule="evenodd" d="M366 215L431 51H477L543 215H500L487 180H420L407 215Z M432 149H475L454 92Z M658 166H574C580 193 614 195 627 175L655 187C628 240 536 222 536 156C536 71 669 70 658 166Z M574 142H622C618 115 579 115 574 142Z M757 45H794V215H759V202C728 236 665 215 665 156C665 96 727 77 757 106Z M757 156C757 116 703 116 703 156C703 196 757 196 757 156Z M931 96H969L994 174L1019 96H1056L1014 215H974Z M1177 96H1218L1239 131L1263 96H1307L1264 156L1307 215H1263L1239 181L1218 215H1177L1214 156ZM803 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M840 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z M1053 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M1090 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z "/><path fill="currentColor" d="M139 162Q139 147 153 154L202 182Q215 190 202 199L153 228Q139 235 139 220Z"/></svg></h1>
+      <button id="voices-mini" class="theme-btn" type="button" aria-label="Mis voces: clonar una voz" title="Mis voces: clonar una voz"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.2" y="2.6" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button id="my-voices-btn" class="btn" type="button" aria-label="Mis voces">🎙<span class="hide-narrow"> Mis voces</span></button>
+      <button id="dlm-btn" class="icon-btn small dl-icon-btn" type="button" aria-label="Descargas y espacio" title="Descargas y espacio"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><path d="M10 5.6v8.2M6.6 10.6 10 14l3.4-3.4"/></svg></button>
+      <button id="phone-btn" class="btn" type="button" aria-label="Escuchar en el celular">📱<span class="hide-narrow"> Celular</span></button>
+      <a id="donate-top" data-umami-event="donar" data-umami-event-lugar="arriba" class="btn ghost donate-btn web-only js-donate" href="#apoyar" title="Aedovox es gratis y se sostiene con donaciones">♥<span class="hide-narrow"> Donar</span></a>
+      <button id="backup-btn" class="btn" type="button" hidden aria-label="Copia de seguridad de tu biblioteca" title="Guardar o restaurar una copia de tu biblioteca">💾<span class="hide-narrow"> Copia</span></button>
+      <label class="btn primary add-btn" for="file-input" tabindex="0" role="button" aria-label="Agregar archivo">+ Agregar<span class="hide-narrow"> archivo</span></label>
+      <input id="file-input" type="file" accept=".pdf,.epub,.mobi,.azw3,.docx,.odt,.rtf,.html,.htm,.xhtml,.fb2,.md,.markdown,.txt,.doc,.pages,application/pdf,application/epub+zip,text/plain,text/markdown,text/html,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,image/*,.heic,.heif" multiple hidden>
+    </header>
+
+    <!-- Lo que suena mientras recorrés la biblioteca -->
+    <div id="now-playing" class="now-playing" hidden>
+      <button id="np-open" class="np-info" type="button" title="Volver al libro">
+        <span class="np-eyebrow">Escuchando</span>
+        <span id="np-title" class="np-title"></span>
+        <span id="np-line" class="np-line"></span>
+      </button>
+      <button id="np-play" class="icon-btn np-play" type="button" aria-label="Pausar">❚❚</button>
+      <button id="np-close" class="icon-btn small np-close" type="button" aria-label="Dejar de escuchar y cerrar el libro" title="Dejar de escuchar y cerrar el libro">✕</button>
+    </div>
+
+    <main class="library-main">
+      <div class="lib-bar">
+        <div id="view-switch" class="view-switch" role="group" aria-label="Cómo ver la biblioteca" hidden>
+          <button type="button" data-view="all" aria-pressed="true" title="Toda la biblioteca, en orden alfabético">▦ Biblioteca</button>
+          <button type="button" data-view="shelves" aria-pressed="false" title="Ver por estanterías">☰ Estanterías</button>
+          <button type="button" data-view="listening" aria-pressed="false" title="Solo los libros que empezaste, del más avanzado al menos avanzado">▶ Escuchando</button>
+        </div>
+        <button id="select-btn" class="select-btn" type="button" aria-pressed="false" title="Elegir varios libros para descargarlos, ordenarlos en estanterías o eliminarlos" hidden>Seleccionar</button>
+      </div>
+
+      <section id="empty" class="empty">
+        <div class="mac-only">
+          <div class="empty-icon" aria-hidden="true">📚</div>
+          <h2>Tu biblioteca está vacía</h2>
+          <p>Arrastrá un archivo a esta ventana o tocá <strong>+ Agregar archivo</strong>: PDF, EPUB, MOBI, Word, LibreOffice, RTF, HTML, FB2, Markdown, TXT o fotos de páginas.<br>
+            Libros, papers, artículos, presentaciones: todo se puede escuchar.</p>
+        </div>
+        <div class="hero web-only-block">
+          <h2 class="hero-title">Escuchá lo que tenés que leer.</h2>
+          <p class="hero-sub">Tus libros, apuntes, papers y artículos, leídos en voz alta con una voz natural. Para estudiar, enfocarte o informarte en cualquier lado.</p>
+          <label class="btn primary hero-cta" for="file-input" tabindex="0" role="button">+ Agregar un archivo</label>
+          <p class="hero-hint">o arrastralo a esta ventana · PDF, EPUB, Word, TXT, fotos y más · <button id="hero-paste" type="button" class="link">o pegá un texto</button></p>
+          <ul class="hero-points">
+            <li><b>Gratis y sin cuenta.</b> Entrás y usás.</li>
+            <li><b>También escaneos.</b> Reconoce el texto de los PDF escaneados.</li>
+            <li><b>Español, inglés y portugués.</b> Voces naturales que siguen el texto frase por frase.</li>
+            <li><b>Modo TDAH.</b> Palabra por palabra, para no perder el hilo.</li>
+          </ul>
+          <div class="hero-privacy">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 4.6 5.6v5.8c0 4.6 3.1 8.4 7.4 9.8 4.3-1.4 7.4-5.2 7.4-9.8V5.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="m8.6 12 2.4 2.4 4.4-4.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <div><h3>Tus documentos son tuyos.</h3>
+              <p>Aedovox procesa tus textos directamente en tu dispositivo. No necesitás crear una cuenta ni enviar tus archivos a nuestros servidores. Vos decidís qué escuchar, qué guardar y qué eliminar.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="continue" class="continue" hidden aria-label="Continuar leyendo"></section>
+
+      <section id="lib-content" aria-live="polite"></section>
+
+    </main>
+
+    <footer id="apoyar" class="site-foot web-only-block">
+      <p class="foot-mission"><b>Aedovox</b> nació para que cualquiera pueda escuchar sus propios textos (para estudiar, enfocarse, leer o informarse) en cualquier lado, de forma rápida, sencilla y gratuita.</p>
+      <p class="foot-mission">Es de código abierto y se sostiene con donaciones. Si te sirve, cualquier aporte nos ayuda a que siga siendo gratis para todos.</p>
+      <a class="btn primary donate-btn js-donate" data-umami-event="donar" data-umami-event-lugar="pie" href="#apoyar">♥ Apoyar el proyecto</a>
+      <p class="foot-theme"><button id="theme-btn" class="theme-link" type="button" aria-label="Tema" title="Tema"></button><button id="a11y-btn" class="theme-link" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="3.6" r="1.7" fill="currentColor"/><path d="M3.6 6.6 10 8l6.4-1.4M10 8v4.4M10 12.4l-3 5M10 12.4l3 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Accesibilidad</button></p>
+      <nav class="foot-links">
+        <span>Tus archivos y tu progreso quedan solo en este navegador. Contamos visitas de forma anónima, sin cookies, para saber si Aedovox sirve; nunca qué leés ni tus voces.</span>
+        <span class="foot-lang"><button type="button" class="link" data-ui-lang="es">Español</button> · <button type="button" class="link" data-ui-lang="en">English</button> · <button type="button" class="link" data-ui-lang="pt">Português</button></span>
+        <button id="restore-link" type="button" class="link">Restaurar una copia</button>
+        <a class="js-code" href="#" hidden>Código</a>
+        <a href="revisar.html"><span>Versión</span> <span class="js-version"></span></a>
+      </nav>
+    </footer>
+  </div>
+
+  <!-- ===== Lector ===== -->
+  <div id="reader" class="view" hidden>
+    <header class="topbar reader-top">
+      <button id="back" class="btn ghost" aria-label="Volver a la biblioteca">← Biblioteca</button>
+      <div class="reader-title" id="reader-title"></div>
+      <button id="toc-btn" class="btn ghost small quiet-btn" type="button" title="Índice y buscador (⌘F)">Índice</button>
+      <button id="read-btn" class="btn ghost small quiet-btn" type="button" title="Tamaño de letra, tipografía y tema" aria-label="Ajustes de lectura">Aa</button>
+      <button id="bookmark-btn" class="mark-btn" type="button" aria-pressed="false" aria-label="Marcar esta página" title="Marcar esta página">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6.5 3.5h11v17l-5.5-3.8-5.5 3.8z"/></svg>
+      </button>
+      <button id="notes-btn" class="btn ghost small notes-btn" type="button" title="Marcadores, subrayados y notas de este libro">Notas</button>
+      <button id="tdah-btn" class="btn ghost small quiet-btn" type="button" title="Modo TDAH: el texto palabra por palabra sobre un fondo animado, o minijuegos para no perder el hilo">TDAH</button>
+      <button id="toggle-view" class="btn ghost" aria-pressed="false" title="Alternar entre texto y página original">Ver página</button>
+      <button id="reader-more" class="btn ghost small quiet-btn" type="button" title="Descargar o exportar audio, estanterías" aria-label="Más opciones del libro">⋯</button>
+    </header>
+
+    <!-- ===== Celular (versión web): el mismo reproductor que la app del teléfono ===== -->
+    <header id="m-top" class="m-top web-only">
+      <button id="m-close" class="ic" type="button" aria-label="Volver a la biblioteca">⌄</button>
+      <div class="m-title"><b id="m-book"></b><span id="m-chapter" class="muted"></span></div>
+      <button id="m-more" class="ic" type="button" aria-label="Más opciones del libro">⋯</button>
+    </header>
+    <div id="m-text" class="m-text web-only" aria-live="polite">
+      <p id="m-prev" class="dim"></p>
+      <p id="m-now"></p>
+      <p id="m-next" class="dim"></p>
+    </div>
+
+    <main class="reader-main">
+      <article id="text" class="page-text" lang="es"></article>
+      <div id="pdf-wrap" class="pdf-wrap" hidden><canvas id="pdf-canvas"></canvas></div>
+    </main>
+
+
+    <div id="m-bottom" class="m-bottom web-only">
+      <div class="m-progress">
+        <div class="m-bar"><i id="m-bar"></i></div>
+        <div class="m-info"><span id="m-where" role="button" tabindex="0"></span><span id="m-status"></span></div>
+      </div>
+      <div class="m-controls">
+        <button id="mb-prev" class="ic" type="button" aria-label="Frase anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.2"/><path d="M19 5.6v12.8L8.8 12z"/></svg></button>
+        <button id="mb-back" class="ic" type="button" aria-label="Atrás unos 15 segundos">↺<small>15</small></button>
+        <button id="mb-play" class="m-play" type="button" aria-label="Reproducir">▶</button>
+        <button id="mb-fwd" class="ic" type="button" aria-label="Adelante unos 15 segundos">↻<small>15</small></button>
+        <button id="mb-next" class="ic" type="button" aria-label="Frase siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1.2"/><path d="M5 5.6v12.8L15.2 12z"/></svg></button>
+      </div>
+      <div class="m-tools">
+        <button id="mb-rate" type="button"><span id="mb-rate-val">1×</span><small>velocidad</small></button>
+        <button id="mb-toc" type="button">☰<small>índice</small></button>
+        <button id="mb-sleep" type="button">☾<small id="mb-sleep-left">dormir</small></button>
+        <button id="mb-voice" type="button">◉<small>voz</small></button>
+        <button id="mb-read" type="button">Aa<small>lectura</small></button>
+      </div>
+      <div class="m-tools">
+        <button id="mb-view" type="button" aria-pressed="false" aria-label="Ver la página entera (texto corrido)">▤<small>página</small></button>
+        <button id="mb-mark" type="button">✎<small>subrayar</small></button>
+        <button id="mb-bookmark" type="button" aria-pressed="false">🔖<small>marcar</small></button>
+        <button id="mb-notes" type="button">☷<small>notas</small></button>
+        <button id="mb-tdah" type="button" aria-label="Modo TDAH: texto palabra por palabra con fondo animado o minijuegos">◎<small>TDAH</small></button>
+      </div>
+    </div>
+    <footer class="player" aria-label="Controles de lectura">
+      <div class="progress-row">
+        <button id="prev-page" class="icon-btn small" aria-label="Página anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.2"/><path d="M19 5.6v12.8L8.8 12z"/></svg></button>
+        <input id="page-slider" type="range" min="1" max="1" value="1" aria-label="Página">
+        <button id="next-page" class="icon-btn small" aria-label="Página siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1.2"/><path d="M5 5.6v12.8L15.2 12z"/></svg></button>
+        <span id="page-label" class="muted nowrap page-label" role="button" tabindex="0"></span>
+      </div>
+
+      <div id="study-chip" class="study-chip" hidden>
+        <span id="study-text"></span>
+        <button id="study-exit" class="link" type="button">Salir</button>
+      </div>
+
+      <div class="controls-row">
+        <div class="transport">
+          <button id="prev-sent" class="icon-btn" aria-label="Frase anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.6 6.2v11.6L3.4 12zM20.6 6.2v11.6L12.4 12z"/></svg></button>
+          <button id="play" class="icon-btn play" aria-label="Reproducir">▶</button>
+          <button id="next-sent" class="icon-btn" aria-label="Frase siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 6.2v11.6l8.2-5.8zM3.4 6.2v11.6l8.2-5.8z"/></svg></button>
+          <button id="sleep-btn" class="sleep-btn" type="button" title="Temporizador: pausar la lectura después de un rato" aria-label="Temporizador para dormir">☾<span id="sleep-left"></span></button>
+        </div>
+
+        <label class="ctl">
+          <span>Velocidad <output id="rate-out">1.0×</output></span>
+          <input id="rate" type="range" min="0.5" max="2.5" step="0.1" value="1" aria-label="Velocidad de lectura" aria-valuetext="1.0×">
+        </label>
+
+        <fieldset class="ctl segmented" id="expr">
+          <legend>Expresividad</legend>
+          <label><input type="radio" name="expr" value="sutil"><span>Sutil</span></label>
+          <label><input type="radio" name="expr" value="equilibrada"><span>Equilibrada</span></label>
+          <label><input type="radio" name="expr" value="expresiva"><span>Expresiva</span></label>
+        </fieldset>
+
+        <label class="ctl">
+          <span>Idioma</span>
+          <select id="lang" aria-label="Idioma del texto">
+            <option value="es">Español</option>
+            <option value="en">English</option>
+            <option value="pt">Português</option>
+          </select>
+        </label>
+
+        <label class="ctl grow">
+          <span>Voz <button id="my-voices-link" class="link" type="button">+ clonar una voz</button><span> · </span><button id="pron-link" class="link" type="button" title="Corregir cómo se pronuncian nombres, siglas o palabras">pronunciación</button></span>
+          <select id="voice" aria-label="Voz"></select>
+        </label>
+      </div>
+      <p id="clone-prep" class="tip" role="status" hidden></p>
+    </footer>
+    <!-- Ayuda la primera vez que se abre el reproductor -->
+    <aside id="player-tip" class="player-tip" aria-labelledby="player-tip-title" hidden>
+      <b id="player-tip-title">Hacé tuya la lectura</b>
+      <p>Cambiá la voz, ajustá la velocidad o tocá una frase para empezar desde ahí.</p>
+      <ul>
+        <li><span class="pt-ic" aria-hidden="true">☾</span><span>La luna es el temporizador: pausa la lectura después de un rato o al terminar el capítulo.</span></li>
+        <li><span class="pt-ic" aria-hidden="true">%</span><span>Tocá el progreso para ver el tiempo que falta de otras formas.</span></li>
+        <li><span class="pt-ic" aria-hidden="true">✎</span><span>Seleccioná texto para subrayarlo o anotarlo.</span></li>
+      </ul>
+      <button id="player-tip-ok" class="btn primary small" type="button">Entendido</button>
+    </aside>
+  </div>
+
+
+  <!-- Hojas del reproductor de celular: velocidad, voz, dormir -->
+  <dialog id="m-sheet" class="m-sheet">
+    <header><b id="m-sheet-title"></b><button id="m-sheet-close" class="ic" type="button" aria-label="Cerrar">✕</button></header>
+    <div id="m-sheet-body"></div>
+  </dialog>
+  <!-- Al seleccionar texto: subrayar o anotar (la lectura sigue) -->
+  <div id="sel-tools" class="sel-tools" hidden>
+    <button type="button" data-act="hl">Subrayar</button>
+    <button type="button" data-act="note">Nota</button>
+    <button type="button" data-act="loop" title="Escuchar este pasaje en bucle">Repetir</button>
+  </div>
+
+  <!-- Un subrayado: ver o editar su nota, o quitarlo -->
+  <dialog id="del-voice-dlg" class="dlg dlg-small" aria-labelledby="del-voice-title">
+    <h2 id="del-voice-title">Borrar voz</h2>
+    <p class="muted">Esta voz tiene más de una muestra. ¿Qué querés borrar? No se puede deshacer.</p>
+    <div id="del-voice-opts" class="del-voice-opts"></div>
+  </dialog>
+
+  <dialog id="hl-dlg" class="dlg dlg-small" aria-labelledby="hl-dlg-title">
+    <form method="dialog">
+      <h2 id="hl-dlg-title">Subrayado</h2>
+      <blockquote id="hl-quote" class="hl-quote"></blockquote>
+      <label class="field">
+        <span>Nota</span>
+        <textarea id="hl-note" rows="4" placeholder="Escribí tu nota (opcional)"></textarea>
+      </label>
+      <div class="dlg-actions">
+        <button id="hl-remove" class="btn small danger" type="button">Quitar subrayado</button>
+        <button id="hl-loop" class="btn small" type="button" title="Escuchar este pasaje en bucle">🔁 Repetir</button>
+        <span class="grow"></span>
+        <button class="btn small" value="cancel">Cerrar</button>
+        <button id="hl-save" class="btn small primary" value="save">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Marcadores, subrayados y notas del libro -->
+  <dialog id="notes-dlg" class="dlg notes-dlg" aria-labelledby="notes-dlg-title">
+    <div class="dlg-head">
+      <h2 id="notes-dlg-title">Notas de este libro</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div id="notes-list"></div>
+    <div class="dlg-actions">
+      <button id="notes-review" class="btn small" type="button" title="Escuchar todos los subrayados seguidos, en orden">▶ Repasar subrayados</button>
+      <span class="grow"></span>
+      <button id="notes-copy" class="btn small" type="button" title="Copia todo como texto (Markdown) para pegarlo en Notas o un documento">Copiar</button>
+      <button id="notes-obsidian" class="btn small" type="button" title="Guarda las notas en tu bóveda de Obsidian (carpeta Voz Alta)">Obsidian</button>
+      <button id="notes-anki" class="btn small" type="button" title="Crea tarjetas de Anki: el subrayado adelante, tu nota atrás">Anki</button>
+    </div>
+  </dialog>
+
+  <!-- Temporizador para dormir -->
+  <div id="sleep-pop" class="popover" hidden role="menu" aria-label="Temporizador">
+    <div class="pop-title">Pausar la lectura…</div>
+    <button type="button" data-min="0">Apagado</button>
+    <button type="button" data-min="5">En 5 minutos</button>
+    <button type="button" data-min="15">En 15 minutos</button>
+    <button type="button" data-min="30">En 30 minutos</button>
+    <button type="button" data-min="45">En 45 minutos</button>
+    <button type="button" data-min="60">En 1 hora</button>
+    <button type="button" data-min="chapter">Al terminar el capítulo</button>
+  </div>
+
+  <!-- Ajustes de lectura -->
+  <div id="read-pop" class="popover read-pop" hidden aria-label="Ajustes de lectura">
+    <div class="pop-row"><span>Tamaño</span>
+      <div class="seg"><button type="button" data-size="-1" aria-label="Letra más chica">A−</button><output id="size-out">21</output><button type="button" data-size="1" aria-label="Letra más grande">A+</button></div></div>
+    <div class="pop-row"><span>Letra</span>
+      <div class="seg" data-key="font"><button type="button" data-v="serif">Serif</button><button type="button" data-v="sans">Sans</button><button type="button" data-v="legible" title="Letras más abiertas y espaciadas">Legible</button></div></div>
+    <div class="pop-row"><span>Interlineado</span>
+      <div class="seg" data-key="lh"><button type="button" data-v="1.5">Junto</button><button type="button" data-v="1.75">Normal</button><button type="button" data-v="2.1">Amplio</button></div></div>
+    <div class="pop-row"><span>Ancho</span>
+      <div class="seg" data-key="width"><button type="button" data-v="600">Angosto</button><button type="button" data-v="720">Normal</button><button type="button" data-v="900">Ancho</button></div></div>
+    <div class="pop-row"><span>Tema</span>
+      <div class="seg" data-key="theme"><button type="button" data-v="auto">Sistema</button><button type="button" data-v="light">Claro</button><button type="button" data-v="sepia">Sepia</button><button type="button" data-v="dark">Oscuro</button></div></div>
+  </div>
+
+  <!-- Índice y buscador -->
+  <dialog id="toc-dlg" class="dlg notes-dlg" aria-labelledby="toc-dlg-title">
+    <div class="dlg-head">
+      <div class="tabs" role="tablist">
+        <button id="toc-tab" type="button" role="tab" aria-selected="true">Índice</button>
+        <button id="search-tab" type="button" role="tab" aria-selected="false">Buscar</button>
+      </div>
+      <h2 id="toc-dlg-title" class="sr-only">Índice y buscador</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div id="toc-pane"><div id="toc-list" class="toc-list"></div></div>
+    <div id="search-pane" hidden>
+      <input id="search-input" class="text-input" type="search" placeholder="Buscar en el libro…" autocomplete="off">
+      <p id="search-count" class="muted"></p>
+      <div id="search-list" class="toc-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Descargar o exportar audio -->
+  <dialog id="dl-dlg" class="dlg notes-dlg" aria-labelledby="dl-dlg-title">
+    <div class="dlg-head">
+      <h2 id="dl-dlg-title">Audio del libro</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <p class="muted" id="dl-intro"></p>
+    <label class="field" id="dl-voice-field"><span>Voz</span><select id="dl-voice" class="accent-select"></select></label>
+    <div class="dl-quick">
+      <button id="dl-all" class="link" type="button">Marcar todo</button> ·
+      <button id="dl-none" class="link" type="button">Ninguno</button>
+      <span class="muted"> · Mayúscula + clic marca un rango</span>
+    </div>
+    <div id="dl-list" class="dl-list"></div>
+    <p id="dl-summary" class="dl-summary"></p>
+    <p id="dl-state" class="tip" role="status"></p>
+    <div class="dlg-actions">
+      <button id="dl-remove" class="btn small danger" type="button">Quitar descarga</button>
+      <span class="grow"></span>
+      <button id="dl-export" class="btn small" type="button" title="Guarda cada capítulo como un archivo .m4a en Mis datos/Exportaciones">Exportar como archivos</button>
+      <button id="dl-save" class="btn small primary" type="button">Descargar</button>
+    </div>
+  </dialog>
+
+  <!-- Administrar descargas y espacio -->
+  <dialog id="dlm-dlg" class="dlg notes-dlg" aria-labelledby="dlm-title">
+    <div class="dlg-head">
+      <h2 id="dlm-title">Descargas y espacio</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <p id="dlm-space" class="dlm-space"></p>
+    <div id="dlm-list" class="dlm-list"></div>
+    <p class="tip">Lo descargado suena al instante con tu voz y queda guardado (comprimido) en Mis datos hasta que lo quites. El resto del audio es temporal: se guarda solo media hora de los dos últimos libros.</p>
+  </dialog>
+
+  <!-- Pronunciación -->
+  <dialog id="pron-dlg" class="dlg notes-dlg" aria-labelledby="pron-dlg-title">
+    <div class="dlg-head">
+      <h2 id="pron-dlg-title">Pronunciación</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <p class="muted">Cuando el texto diga una palabra de la izquierda, la voz va a leer lo de la derecha. Sirve para nombres, siglas y palabras en otro idioma. Vale para todos los libros y todas las voces.</p>
+    <div id="pron-list" class="pron-list"></div>
+    <div class="pron-row pron-new">
+      <input id="pron-from" class="text-input" placeholder="Escrito (ej.: UBA)" autocomplete="off">
+      <span aria-hidden="true">→</span>
+      <input id="pron-to" class="text-input" placeholder="Se lee (ej.: uba)" autocomplete="off">
+      <button id="pron-test" class="btn small" type="button" title="Escuchar cómo suena">▶</button>
+      <button id="pron-add" class="btn small primary" type="button">Agregar</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Celular (por Tailscale) ===== -->
+  <dialog id="phone-dlg" class="dlg notes-dlg" aria-labelledby="phone-dlg-title">
+    <div class="dlg-head">
+      <h2 id="phone-dlg-title">Escuchar en el celular</h2>
+      <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <p class="muted">Tu iPhone usa la Aedovox de esta Mac desde cualquier lugar, por tu red privada de Tailscale: la misma biblioteca, tus voces, y sigue donde quedaste. Nadie fuera de tu cuenta puede entrar.</p>
+    <ol class="phone-steps">
+      <li id="ph-ts"><b>Tailscale en esta Mac</b><span id="ph-ts-text" class="muted"></span></li>
+      <li id="ph-pin"><b>Un PIN para entrar desde el teléfono</b>
+        <span class="muted" id="ph-pin-text">Lo vas a escribir una vez en cada teléfono.</span>
+        <span class="pron-row"><input id="ph-pin-input" class="text-input" type="password" inputmode="numeric" maxlength="12" placeholder="4 a 12 números" autocomplete="new-password">
+        <button id="ph-pin-save" class="btn small primary" type="button">Guardar PIN</button></span></li>
+      <li id="ph-on"><b>Activar el acceso</b>
+        <span class="muted" id="ph-on-text"></span>
+        <span class="pron-row"><button id="ph-activate" class="btn small primary" type="button">Activar</button>
+        <button id="ph-link" class="btn small" type="button" hidden>Abrir la página de Tailscale</button></span></li>
+    </ol>
+    <div id="ph-ready" class="phone-ready" hidden>
+      <p><b>Listo.</b> En el iPhone, abrí esta dirección en Safari:</p>
+      <p class="phone-url"><code id="ph-url"></code> <button id="ph-copy" class="btn small" type="button">Copiar</button></p>
+      <p class="muted">Escribí tu PIN y después tocá <b>Compartir → Agregar a inicio</b>: queda como una app, con su ícono. (Con la misma cuenta de Apple, lo que copiás acá se puede pegar en el iPhone.)</p>
+      <p class="muted">Mientras el acceso esté activo, esta Mac no se duerme si está enchufada (la pantalla sí se apaga). Con la tapa cerrada se duerme y el teléfono solo tiene lo que llevaste para el viaje.</p>
+      <button id="ph-off" class="link" type="button">Desactivar el acceso</button>
+    </div>
+  </dialog>
+
+  <!-- ===== Mis voces ===== -->
+  <dialog id="voices-dlg" class="dlg" aria-labelledby="voices-title">
+    <form method="dialog" class="dlg-head">
+      <h2 id="voices-title">Mis voces</h2>
+      <button class="btn ghost" aria-label="Cerrar">✕</button>
+    </form>
+    <p id="clone-status" class="status"></p>
+    <ul id="my-voices" class="my-voices"></ul>
+
+    <h3 id="add-voice-title">Agregar una voz</h3>
+    <p id="add-sample-banner" class="status" data-state="ok" hidden>
+      <span id="add-sample-text"></span>
+      <button id="add-sample-cancel" class="btn small ghost" type="button">Cancelar</button>
+    </p>
+    <fieldset class="ctl segmented" id="rec-lang">
+      <legend>Idioma de la grabación</legend>
+      <label><input type="radio" name="rec-lang" value="es" checked><span>Español</span></label>
+      <label><input type="radio" name="rec-lang" value="en"><span>English</span></label>
+    </fieldset>
+    <p class="muted">Grabá al menos 15 segundos (hasta 3 minutos) leyendo este texto con naturalidad, en un lugar silencioso y con el micrófono a un palmo. También podés subir una grabación (m4a, mp3, wav). Cada voz puede tener una muestra en español y otra en inglés: así lee cada idioma con su acento natural.</p>
+    <blockquote class="read-text" id="read-text-es" lang="es">Me gusta escuchar historias en voz alta. ¿Sabés por qué? Porque una buena voz hace que cualquier texto cobre vida. Algunas frases se dicen despacio y con calma; otras, ¡con todo el entusiasmo del mundo! Hoy voy a leer un poco de todo: cuentos, artículos y, por qué no, alguna receta de cocina.</blockquote>
+    <blockquote class="read-text" id="read-text-en" lang="en" hidden>I love listening to stories read out loud. Do you know why? Because a good voice brings any text to life. Some sentences are said slowly and calmly; others, with all the enthusiasm in the world! Today I'm going to read a little bit of everything: short stories, articles and, why not, a cooking recipe or two.</blockquote>
+    <div class="row">
+      <button id="rec" class="btn" type="button">● Grabar</button>
+      <span class="muted">o</span>
+      <label class="btn" for="voice-file" tabindex="0" role="button">Subir audio</label>
+      <input id="voice-file" type="file" accept="audio/*,video/*,.wav,.wave,.m4a,.mp3,.aac,.caf,.aif,.aiff,.flac,.ogg,.opus,.mp4,.mov" hidden>
+    </div>
+    <audio id="rec-preview" controls hidden></audio>
+    <p id="rec-info" class="muted"></p>
+    <label class="field" id="voice-name-field">Nombre de la voz
+      <input id="voice-name" maxlength="40" placeholder="Ej.: Mi voz, Mamá, Juan">
+    </label>
+    <label class="check">
+      <input type="checkbox" id="consent">
+      <span>Es mi propia voz, o la persona me dio su permiso explícito para clonarla y usarla en esta app.</span>
+    </label>
+    <button id="save-voice" class="btn primary" type="button" disabled>Guardar voz</button>
+  </dialog>
+
+  <!-- ===== Opciones de un libro ===== -->
+  <dialog id="book-dlg" class="dlg" aria-labelledby="book-dlg-title">
+    <form method="dialog" class="dlg-head">
+      <h2 id="book-dlg-title"></h2>
+      <button class="btn ghost" aria-label="Cerrar">✕</button>
+    </form>
+    <div class="book-meta">
+      <label class="field"><span>Título</span><input id="book-title-in" class="text-input" maxlength="200" autocomplete="off"></label>
+      <label class="field"><span>Autor</span><input id="book-author-in" class="text-input" maxlength="120" autocomplete="off" placeholder="Opcional"></label>
+      <button id="book-fav" class="btn small fav-btn" type="button" aria-pressed="false">☆ Marcar como favorito</button>
+    </div>
+    <hr>
+    <h3>Estanterías</h3>
+    <p class="muted">Un libro puede estar en varias estanterías a la vez.</p>
+    <div id="book-shelves" class="shelf-checks"></div>
+    <button id="book-new-shelf" class="btn small" type="button">+ Nueva estantería</button>
+    <hr>
+    <div class="mac-only">
+    <h3>Audio</h3>
+    <p class="muted">Tenerlo listo para escuchar sin esperas, o guardarlo como archivos de audio.</p>
+    <button id="book-download" class="btn small" type="button">⤓ Descargar o exportar audio…</button>
+    <hr>
+    </div>
+    <button id="book-delete" class="btn ghost small danger" type="button">Quitar de la biblioteca</button>
+  </dialog>
+
+  <!-- ===== Nombre de estantería ===== -->
+  <dialog id="name-dlg" class="dlg dlg-small" aria-labelledby="name-dlg-title">
+    <form method="dialog">
+      <h2 id="name-dlg-title"></h2>
+      <input id="name-input" class="text-input" maxlength="40" placeholder="Ej.: Ficción, Psicología, Papers, Terminados" autocomplete="off">
+      <div class="dlg-actions">
+        <button class="btn ghost" value="cancel" formnovalidate>Cancelar</button>
+        <button class="btn primary" value="ok">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Al terminar el primer libro propio: un pedido chico, que no corta nada -->
+  <aside id="finish-ask" class="finish-ask" role="status" aria-labelledby="finish-title" hidden>
+    <button id="finish-x" class="icon-btn small finish-x" type="button" aria-label="Cerrar">✕</button>
+    <b id="finish-title">¡Terminaste tu primer libro con Aedovox!</b>
+    <p>Esperamos que hayas disfrutado la experiencia. Si querés ayudarnos a seguir desarrollando herramientas gratuitas, podés apoyar el proyecto.</p>
+    <div class="finish-actions"><button id="finish-no" class="btn ghost small" type="button">Ahora no</button><button id="finish-yes" class="btn primary small" type="button" data-umami-event="donar" data-umami-event-lugar="primer-libro">♥ Apoyar Aedovox</button></div>
+  </aside>
+
+  <!-- ===== Accesibilidad ===== -->
+  <dialog id="a11y-dlg" class="dlg dlg-small a11y-dlg" aria-labelledby="a11y-title">
+    <form method="dialog">
+      <div class="dlg-head"><h2 id="a11y-title">Accesibilidad</h2><button class="icon-btn small" value="cancel" aria-label="Cerrar">✕</button></div>
+      <p class="muted">Se guarda en este navegador. El tamaño de letra, la tipografía y el interlineado del libro están en <b>Aa</b>, dentro del lector.</p>
+      <label class="a11y-row"><span><b>Contraste alto</b><small>Colores más marcados y bordes visibles.</small></span><input id="a11y-hc" type="checkbox" role="switch"></label>
+      <label class="a11y-row"><span><b>Reducir movimiento</b><small>Sin animaciones ni desplazamientos suaves.</small></span><input id="a11y-rm" type="checkbox" role="switch"></label>
+      <label class="a11y-row"><span><b>Subrayar enlaces</b><small>Para distinguirlos sin depender del color.</small></span><input id="a11y-ul" type="checkbox" role="switch"></label>
+      <div class="a11y-block"><b id="a11y-hl-label">Color del resaltado</b><small>La frase que se está leyendo.</small>
+        <div id="a11y-hl" class="hl-swatches" role="group" aria-labelledby="a11y-hl-label"></div></div>
+      <label class="a11y-block"><span class="a11y-lbl"><b>Espacio entre letras</b><output id="a11y-ls-out"></output></span>
+        <input id="a11y-ls" type="range" min="0" max="0.15" step="0.01"></label>
+      <label class="a11y-block"><span class="a11y-lbl"><b>Espacio entre palabras</b><output id="a11y-ws-out"></output></span>
+        <input id="a11y-ws" type="range" min="0" max="0.4" step="0.04"></label>
+      <label class="a11y-block"><span class="a11y-lbl"><b>Tamaño de toda la página</b><output id="a11y-zoom-out"></output></span>
+        <input id="a11y-zoom" type="range" min="1" max="1.5" step="0.05"></label>
+      <details class="a11y-keys"><summary>Atajos de teclado</summary>
+        <ul>
+          <li><kbd>Tab</kbd> recorre todos los botones; <kbd>Enter</kbd> abre un libro.</li>
+          <li><kbd>Espacio</kbd> reproduce o pausa · <kbd>←</kbd> <kbd>→</kbd> frase anterior o siguiente.</li>
+          <li><kbd>M</kbd> marca la página · <kbd>⌘F</kbd> o <kbd>Ctrl F</kbd> busca en el libro.</li>
+          <li><kbd>Esc</kbd> cierra ventanas y vuelve a la biblioteca.</li>
+        </ul>
+      </details>
+      <div class="dlg-actions"><button id="a11y-reset" class="btn ghost" type="button">Restablecer</button><button class="btn primary" value="ok">Listo</button></div>
+    </form>
+  </dialog>
+
+  <!-- ===== Pregunta de sí o no ===== -->
+  <dialog id="ask-dlg" class="dlg dlg-small" aria-labelledby="ask-title" aria-describedby="ask-text">
+    <form method="dialog">
+      <h2 id="ask-title"></h2>
+      <p id="ask-text" class="muted"></p>
+      <div class="dlg-actions">
+        <button id="ask-no" class="btn ghost" value="no"></button>
+        <button id="ask-yes" class="btn primary" value="yes"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Varios libros elegidos ===== -->
+  <div id="sel-bar" class="sel-bar" role="toolbar" aria-label="Acciones para los libros elegidos" hidden>
+    <span id="sel-count" class="sel-count" aria-live="polite"></span>
+    <button id="sel-all" class="btn ghost small" type="button">Todos</button>
+    <span class="sel-sep"></span>
+    <button id="sel-dl" class="btn small" type="button" data-act title="Descargar todos los capítulos con tu voz">⤓ Descargar</button>
+    <button id="sel-undl" class="btn small" type="button" data-act title="Borrar el audio descargado y liberar espacio">Quitar descargas</button>
+    <button id="sel-shelf" class="btn small" type="button" data-act>+ A estantería</button>
+    <button id="sel-unshelf" class="btn small" type="button" data-act>− De estantería</button>
+    <button id="sel-delete" class="btn small danger" type="button" data-act>Eliminar</button>
+    <button id="sel-done" class="icon-btn small" type="button" aria-label="Terminar de elegir" title="Terminar de elegir (Esc)">✕</button>
+  </div>
+
+  <dialog id="shelf-pick-dlg" class="dlg dlg-small" aria-labelledby="shelf-pick-title">
+    <form method="dialog" class="dlg-head">
+      <h2 id="shelf-pick-title"></h2>
+      <button class="btn ghost" aria-label="Cerrar">✕</button>
+    </form>
+    <div id="shelf-pick-list" class="shelf-pick-list"></div>
+    <button id="shelf-pick-new" class="btn small" type="button">+ Nueva estantería</button>
+  </dialog>
+
+  <!-- ===== Copia de seguridad (versión web) ===== -->
+  <!-- Formas de apoyar: Ko-fi, Cafecito y cripto (las que tengan datos en config.js) -->
+  <dialog id="donate-dlg" class="dlg dlg-small donate-dlg" aria-labelledby="donate-title">
+    <form method="dialog">
+      <div class="dlg-head">
+        <button id="donate-back" class="link donate-back" type="button" hidden>← Volver</button>
+        <h2 id="donate-title">Ayudá a mantener Aedovox gratuito</h2>
+        <button class="icon-btn small" value="cancel" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="donate-ways">
+        <p class="donate-lead">Aedovox es un proyecto independiente y de código abierto. Tu aporte ayuda a mantenerlo, mejorarlo y hacerlo accesible para más personas.</p>
+        <div class="donate-ways">
+          <a class="donate-way js-donate" data-umami-event="donar" data-umami-event-lugar="ventana" data-umami-event-medio="kofi" href="#apoyar"><b>♥ Ko-fi</b><span>Tarjeta o PayPal</span></a>
+          <a class="donate-way js-cafecito" data-umami-event="donar" data-umami-event-lugar="ventana" data-umami-event-medio="cafecito" href="#apoyar" hidden><b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h9.5v4.2A4.2 4.2 0 0 1 9.3 16.4h-1.1A4.2 4.2 0 0 1 4 12.2z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M13.5 9.2h1.2a2 2 0 0 1 0 4h-1.4M7 2.8c-.6.8.6 1.4 0 2.4M10 2.8c-.6.8.6 1.4 0 2.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>Cafecito</b><span>Desde Argentina</span></a>
+          <button class="donate-way js-cripto" data-umami-event="donar" data-umami-event-lugar="ventana" data-umami-event-medio="cripto" type="button" hidden><b><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 6.2h3.1a1.9 1.9 0 0 1 0 3.8H8zm0 3.8h3.6a1.9 1.9 0 0 1 0 3.8H8zM8 6.2v7.6M9.2 4.8v1.4M9.2 13.8v1.4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>Cripto</b><span>Con código QR</span></button>
+        </div>
+      </div>
+      <div id="crypto-box" class="crypto-box" hidden>
+        <p class="crypto-how">Elegí la red, escaneá el código QR y enviá el importe que quieras desde tu billetera.</p>
+        <div id="crypto-tabs" class="seg crypto-tabs" role="tablist"></div>
+        <div id="crypto-card" class="crypto-card"></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Pegar texto para escucharlo (correos, respuestas de IA, hilos…) -->
+  <dialog id="paste-dlg" class="dlg paste-dlg" aria-labelledby="paste-title">
+    <form method="dialog">
+      <div class="dlg-head"><h2 id="paste-title">¿Qué querés escuchar?</h2><button class="icon-btn small" value="cancel" aria-label="Cerrar">✕</button></div>
+      <textarea id="paste-text" rows="10" placeholder="Pegá o escribí tu texto acá." aria-label="Texto para escuchar"></textarea>
+      <div class="paste-foot">
+        <label class="check"><input id="paste-save" type="checkbox"><span>Guardar en mi biblioteca</span></label>
+        <button id="paste-go" class="btn primary" type="button" disabled>▶ Escuchar ahora</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="backup-dlg" class="dlg dlg-small" aria-labelledby="backup-title">
+    <form method="dialog" class="dlg-head">
+      <h2 id="backup-title">Copia de tu biblioteca</h2>
+      <button class="btn ghost" aria-label="Cerrar">✕</button>
+    </form>
+    <p class="muted">Tus libros, tu progreso, tus notas y tus estanterías viven solo en este navegador. Si borrás los datos del navegador, se pierden. Guardá una copia de vez en cuando: también sirve para pasar tu biblioteca a otra computadora o a la app de Mac.</p>
+    <p id="backup-state" class="backup-state"></p>
+    <label class="check mac-only"><input type="checkbox" id="backup-voices" checked> Incluir mis voces clonadas (sus grabaciones viajan dentro de la copia: guardala en un lugar seguro)</label>
+    <div class="dlg-actions">
+      <button id="backup-restore" class="btn" type="button">Restaurar una copia…</button>
+      <button id="backup-save" class="btn primary" type="button">⤓ Guardar copia</button>
+    </div>
+    <input id="backup-file" type="file" accept=".aedovox,.vozalta" hidden>
+  </dialog>
+
+  <div id="drop-overlay" class="drop-overlay" hidden><div>Soltá el archivo para agregarlo</div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <!-- Primera descarga de la voz -->
+  <section id="dl-card" class="dl-card" role="status" aria-live="polite" aria-labelledby="dl-title" hidden>
+    <b id="dl-title" class="dl-title">Estamos preparando tu voz</b>
+    <p id="dl-text" class="dl-text"></p>
+    <div class="dl-track" role="progressbar" aria-labelledby="dl-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="dl-bar"></i></div>
+    <div class="dl-row"><span id="dl-num" class="dl-num"></span>
+      <button id="dl-cancel" class="link" type="button">Cancelar</button><button id="dl-ok" class="link" type="button" hidden>Entendido</button></div>
+  </section>
+
+  <!-- Estadísticas anónimas (Umami, sin cookies): solo cuentan en aedovox.com, nunca qué leés ni tus voces -->
+  <script defer src="https://cloud.umami.is/script.js" crossorigin="anonymous" data-website-id="ae3aeccc-9809-4c58-b132-6456a4c8a1d7"
+    data-domains="aedovox.com" data-exclude-search="true" data-exclude-hash="true"></script>
+  <script src="config.js"></script>
+  <script src="i18n-pt.js"></script>
+  <script src="i18n.js"></script>
+  <script src="a11y.js"></script>
+  <script src="web-api.js"></script>
+  <script src="tdah.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

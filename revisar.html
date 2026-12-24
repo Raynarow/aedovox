@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Aedovox — Revisar este dispositivo</title>
+<link rel="icon" href="favicon.svg">
+<style>
+  :root { color-scheme: light dark; --bg: #faf7f2; --fg: #26221d; --mut: #6d6459; --line: #ddd4c8; --acc: #a8511f; --ok: #23703f; --bad: #b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #171613; --fg: #ece6dc; --mut: #a89f92; --line: #3a362f; --acc: #dd8a5c; --ok: #7fc897; --bad: #f2958c; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.5 -apple-system, system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 24px 18px 60px; }
+  h1 { font-size: 25px; line-height: 1.2; margin: 0 0 6px; } h2 { font-size: 19px; margin: 30px 0 8px; }
+  p { margin: 6px 0 12px; } .mut { color: var(--mut); font-size: 15px; }
+  ul { list-style: none; margin: 0; padding: 0; } li { padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+  .ok::before { content: '✓ '; color: var(--ok); font-weight: 700; } .bad::before { content: '✗ '; color: var(--bad); font-weight: 700; }
+  button, .btn { display: inline-block; font: inherit; font-weight: 600; min-height: 46px; padding: 9px 18px; margin: 6px 6px 6px 0; border-radius: 23px; border: 1px solid var(--acc); background: none; color: var(--acc); text-decoration: none; }
+  button.main { background: var(--acc); color: var(--bg); } button:disabled { opacity: .5; }
+  audio { width: 100%; margin: 6px 0; } #res { font-weight: 600; font-size: 19px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Revisar este dispositivo</h1>
+  <p class="mut">Comprueba si las voces subidas funcionan bien acá. Tus grabaciones no salen de este dispositivo.</p>
+  <p id="res" role="status">Revisando…</p>
+  <ul id="rows"></ul>
+  <p><button id="run" class="main" type="button">Probar el motor de voz</button></p>
+  <p class="mut" id="note">Tarda más o menos un minuto. Si el motor todavía no está en este dispositivo, primero baja unos 160 MB: mejor con wifi.</p>
+  <h2>Tus voces en este dispositivo</h2>
+  <ul id="voices"></ul>
+  <h2>Informe</h2>
+  <p class="mut">Son solo datos técnicos: ni nombres ni audio.</p>
+  <button id="copy" type="button">Copiar informe</button>
+  <a class="btn" href="./">Abrir Aedovox</a>
+</main>
+<script src="web-api.js"></script>
+<script type="module">
+const $ = (s) => document.querySelector(s), R = [];
+// Lo que tiene que dar la muestra fija en cualquier equipo (cambia solo si cambia el modelo).
+const EXPECTED = { sample: '8392fec8', voice: 'd0482a0e' };
+const DIR = '/pocket/es-2026-10/', MAIN = 'flow_lm_main_int8.onnx';
+const row = (text, ok, to = '#rows') => {
+  const li = document.createElement('li');
+  if (ok != null) li.className = ok ? 'ok' : 'bad';
+  li.textContent = text;
+  $(to).append(li);
+  R.push(`${ok == null ? '·' : ok ? '✓' : '✗'} ${text}`);
+  return li;
+};
+const mb = (n) => `${Math.round(n / 1e6)} MB`;
+const idb = (store, key) => new Promise((ok, bad) => {
+  const q = indexedDB.open('voz-alta-web');
+  q.onerror = () => bad(q.error);
+  q.onsuccess = () => {
+    const db = q.result, s = db.transaction(store).objectStore(store), r = key == null ? s.getAllKeys() : s.get(key);
+    r.onsuccess = () => { ok(r.result); db.close(); };
+    r.onerror = () => { bad(r.error); db.close(); };
+  };
+});
+
+/* ---------- Versión y navegador ---------- */
+const mine = window.VOZ_WEB.version;
+const last = await fetch('version.txt', { cache: 'no-store' }).then((r) => r.text()).then((t) => t.split('\n')[0], () => '');
+row(`Versión ${mine}${last && last !== mine ? ` (la publicada es ${last})` : ''}`, !last || last === mine);
+const ua = navigator.userAgent;
+row(`${/iPhone|iPad/.test(ua) ? 'iPhone o iPad' : (ua.match(/Macintosh|Windows|Android|Linux/) || ['Otro'])[0]} · ${ua.match(/(CriOS|FxiOS|EdgiOS|OPT|Edg|OPR|Chrome|Version)\/[\d.]+/)?.[0] || '?'} · ${navigator.hardwareConcurrency} núcleos${navigator.standalone ? ' · como app' : ''}`);
+row(crossOriginIsolated ? 'Usa varios núcleos' : 'Usa un solo núcleo: las voces van a salir lentas', crossOriginIsolated);
+const est = await navigator.storage?.estimate?.().catch(() => null);
+if (est) row(`Espacio: ${mb(est.usage)} usados de ${mb(est.quota)}`);
+
+/* ---------- Motor guardado ---------- */
+async function engineRow() {
+  const cache = await caches.open('aedovox-pocket-v1');
+  const meta = await (await fetch(`modelo${DIR}bundle.json`)).json();
+  const have = {};
+  const keys = await cache.keys();
+  for (const k of keys) if (k.url.includes(DIR) && !k.url.includes('/voces/')) have[k.url.split('/').pop()] = Number((await (await cache.match(k)).blob()).size);
+  const old = keys.some((k) => k.url.includes('/pocket/es/')), now = MAIN in have;
+  const cut = Object.entries(have).filter(([n, s]) => meta.sizes?.[n] && meta.sizes[n] !== s).map(([n, s]) => `${n} (${s} de ${meta.sizes[n]})`);
+  if (cut.length) row(`Motor de voz mal guardado: ${cut.join(', ')}`, false);
+  else if (now) row('Motor de voz en español: el nuevo (octubre de 2026)', true);
+  else if (old) row('Motor de voz en español: el viejo, el que estira y susurra palabras. Este dispositivo todavía no usó la versión nueva.', false);
+  else row('Motor de voz en español: todavía no se bajó');
+}
+await engineRow();
+
+/* ---------- Muestras guardadas ---------- */
+function stats(x, sr) {
+  const F = sr / 50, n = Math.floor(x.length / F), e = [];
+  let clip = 0;
+  for (let k = 0; k < n; k++) { let s = 0; for (let i = k * F; i < (k + 1) * F; i++) { s += x[i] * x[i]; if (Math.abs(x[i]) > 0.985) clip++; } e.push(Math.sqrt(s / F)); }
+  e.sort((a, b) => a - b);
+  const dB = (v) => Math.round(20 * Math.log10(v + 1e-6));
+  // hasta qué frecuencia llega la voz (espectro promedio, ventanas de 256)
+  const N = 256, P = new Float64Array(N / 2), hop = Math.max(N, Math.floor(x.length / 300));
+  for (let a = 0; a + N < x.length; a += hop) for (let f = 1; f < N / 2; f++) {
+    let re = 0, im = 0;
+    for (let i = 0; i < N; i++) { const w = x[a + i] * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / N)), t = 2 * Math.PI * f * i / N; re += w * Math.cos(t); im -= w * Math.sin(t); }
+    P[f] += re * re + im * im;
+  }
+  const top = Math.max(...P);
+  let hi = 0;
+  for (let f = 1; f < N / 2; f++) if (P[f] > top * 1e-6) hi = f;
+  return `voz ${dB(e[Math.floor(n * 0.9)])} dB, fondo ${dB(e[Math.floor(n * 0.1)])} dB, llega a ${(hi * sr / N / 1000).toFixed(1)} kHz, saturado ${(100 * clip / x.length).toFixed(2)} %`;
+}
+const api = async (path, body) => {
+  const r = await fetch(`/api/${path}`, body && { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
+  return r;
+};
+const player = (blob, label) => { const a = document.createElement('audio'); a.controls = true; a.src = URL.createObjectURL(blob); a.setAttribute('aria-label', label); return a; };
+const voices = (await (await api('voices')).json()).my_voices || [];
+const embs = voices.length ? await idb('embs') : [];
+if (!voices.length) row('No hay voces subidas en este dispositivo.', null, '#voices');
+for (const [i, v] of voices.entries()) {
+  const meta = await idb('voices', v.id);
+  const li = row(`Voz ${i + 1}: subida el ${new Date(meta.updated || meta.created).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })} · preparada con ${embs.filter((k) => String(k).startsWith(v.id)).map((k) => String(k).split('|').slice(1).join(' ')).join(', ') || 'nada todavía'}`, null, '#voices');
+  li.firstChild.textContent = li.firstChild.textContent.replace(/^Voz \d+/, `“${v.name}”`); // el nombre se ve acá, pero no va en el informe
+  for (const l of v.langs) {
+    const blob = await idb('files', `voz-${v.id}-${l}`).catch(() => null);
+    const p = document.createElement('p');
+    li.append(p);
+    if (!blob) { p.className = 'bad'; p.textContent = `Falta la muestra en ${l}`; R.push(`  ✗ falta la muestra ${l}`); continue; }
+    const b = await blob.arrayBuffer(), d = new DataView(b), x = new Float32Array((b.byteLength - 44) >> 1);
+    for (let k = 0; k < x.length; k++) x[k] = d.getInt16(44 + k * 2, true) / 32768;
+    const t = `Muestra ${l}: ${(x.length / 24000).toFixed(0)} s, ${stats(x.subarray(0, 24000 * 15), 24000)}`;
+    p.className = 'mut'; p.textContent = t; R.push(`  ${t}`);
+    li.append(player(blob, `Muestra de ${v.name}`));
+  }
+  // Se prueba en los dos idiomas: una voz grabada en inglés también tiene que leer bien en español.
+  for (const l of ['es', 'en']) {
+    const go = document.createElement('button'), label = `Escucharla leyendo en ${l === 'es' ? 'español' : 'inglés'}`;
+    go.type = 'button'; go.textContent = label;
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'Preparando…';
+      sessionStorage.setItem('va-probando', '1');
+      try {
+        const t0 = performance.now();
+        const wav = await (await api('tts', { voice: `c:${v.id}`, lang: l, speed: 1, text: l === 'en'
+          ? 'The rain fell slowly on the roof of the old house while the children waited for their grandfather by the window.'
+          : 'La lluvia caía despacio sobre el techo de la casa vieja, mientras los chicos esperaban a su abuelo junto a la ventana.' })).blob();
+        R.push(`  voz ${i + 1} ${l}: leyó ${((wav.size - 44) / 48000).toFixed(1)} s en ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+        go.after(player(wav, `${v.name} leyendo`));
+      } catch (e) { row(`Voz ${i + 1}: ${e.message}`, false); }
+      sessionStorage.removeItem('va-probando');
+      go.disabled = false; go.textContent = label;
+    };
+    li.append(go);
+  }
+}
+
+/* ---------- Libros marcados con otro idioma ---------- */
+// El motor inglés leyendo un texto en español mezcla las palabras. Al abrir el libro, la app lo corrige.
+const ES = new Set('de la que el en los se del las por un para con una su al lo como más pero'.split(' ')), EN = new Set('the of and to in is that it for was on with his they be this from by not but'.split(' '));
+const wrong = [];
+for (const b of await idb('books').catch(() => [])) {
+  const book = await idb('books', b), pages = (await idb('texts', b).catch(() => null)) || [];
+  let es = 0, en = 0;
+  for (let k = 0; k < 12; k++) for (const w of (pages[Math.floor((k + 0.5) * pages.length / 12)] || []).join(' ').slice(0, 2500).toLowerCase().split(/[^a-záéíóúñü]+/)) { if (ES.has(w)) es++; if (EN.has(w)) en++; }
+  if (es + en >= 20 && ((book.lang === 'en' && es > en * 4) || (book.lang !== 'en' && en > es * 4))) wrong.push(book);
+}
+if (wrong.length) row(`${wrong.length === 1 ? 'Un libro quedó marcado' : `${wrong.length} libros quedaron marcados`} con un idioma que no es el del texto: por eso la voz se escuchaba mal. ${wrong.length === 1 ? 'Se arregla solo al abrirlo' : 'Se arreglan solos al abrirlos'}.`, false);
+else row('El idioma de cada libro coincide con su texto', true);
+
+/* ---------- Prueba del motor ---------- */
+// Muestra fija de 15 s hecha solo con enteros: el resultado tiene que ser idéntico en cualquier equipo.
+function fixedSample() {
+  const x = new Float32Array(1920 * 187);
+  let z = 1, ph = 0;
+  for (let i = 0; i < x.length; i++) {
+    z = (Math.imul(z, 1103515245) + 12345) & 0x7fffffff;
+    ph = (ph + 300 + ((i >> 12) % 7) * 40) & 0xffff;
+    const env = (i >> 9) % 40 < 30 ? 1 : 0;
+    x[i] = env * (((ph >> 2) - 8192) + ((z >> 16) % 1024) - 512) / 32768;
+  }
+  return x;
+}
+// Si Safari se queda sin memoria o se cierra solo, recarga la página sin avisar: acá queda anotado.
+if (sessionStorage.getItem('va-probando')) {
+  sessionStorage.removeItem('va-probando');
+  row('El navegador se cerró solo durante la última prueba', false);
+}
+const summary = () => {
+  const bad = document.querySelectorAll('.bad').length;
+  $('#res').textContent = bad ? 'Hay algo para corregir. Mirá lo marcado con ✗.' : 'Todo bien hasta acá.';
+};
+summary();
+$('#run').onclick = async () => {
+  $('#run').disabled = true;
+  $('#run').textContent = 'Probando…';
+  sessionStorage.setItem('va-probando', '1');
+  const w = new Worker('voz/pocket.js', { type: 'module' });
+  const t0 = performance.now();
+  try {
+    const r = await new Promise((ok, bad) => {
+      w.onmessage = ({ data }) => {
+        if (data.type === 'progress') $('#note').textContent = `Bajando el motor: ${mb(data.got)}${data.total ? ` de ${mb(data.total)}` : ''}`;
+        if (data.type === 'check') ok(data);
+        if (data.type === 'error') bad(new Error(data.error));
+      };
+      w.onerror = (e) => bad(new Error(e.message || 'el motor no arrancó'));
+      const ref = fixedSample();
+      w.postMessage({ id: 1, type: 'check', lang: 'es', ref }, [ref.buffer]);
+    });
+    const secs = ((performance.now() - t0) / 1000).toFixed(0);
+    row(`Escuchar una muestra: ${r.sample === EXPECTED.sample ? 'igual que en la Mac' : `da distinto (${r.sample})`}`, r.sample === EXPECTED.sample);
+    row(`Copiar la voz: ${r.voice === EXPECTED.voice ? 'igual que en la Mac' : `da distinto (${r.voice})`} · ${secs} s`, r.voice === EXPECTED.voice);
+    await engineRow();
+  } catch (e) { row(`El motor falló: ${e.message}`, false); }
+  w.terminate();
+  sessionStorage.removeItem('va-probando');
+  $('#note').textContent = '';
+  $('#run').disabled = false;
+  $('#run').textContent = 'Probar el motor de voz';
+  summary();
+};
+$('#copy').onclick = async () => {
+  const t = `Aedovox · informe ${new Date().toISOString()}\n${R.join('\n')}`;
+  try { await navigator.clipboard.writeText(t); $('#copy').textContent = '✓ Copiado'; } catch { prompt('Copiá el informe:', t); }
+};
+</script>
+</body>
+</html>

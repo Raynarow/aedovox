@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /_pruebas/
+Disallow: /modelo/
+Disallow: /voces/
+
+Sitemap: https://aedovox.com/sitemap.xml

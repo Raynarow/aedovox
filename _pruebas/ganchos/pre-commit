@@ -1,0 +1,3 @@
+#!/bin/sh
+# Sella la versión antes de cada commit (ver _pruebas/sellar-version.py).
+python3 _pruebas/sellar-version.py && git add version.txt web-api.js
