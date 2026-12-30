@@ -10,6 +10,7 @@ Cada uno conserva su propia licencia. / Each keeps its own license.
 | pocket-tts-onnx (exportación ONNX int8, xennonf4) | Modelo para el navegador | CC-BY-4.0 | https://huggingface.co/xennonf4/pocket-tts-onnx |
 | pocket-tts-onnx (KevinAHM) — molde onnx de `modelo/pocket/es-2026-10/` | Modelo para el navegador | CC-BY-4.0 | https://huggingface.co/KevinAHM/pocket-tts-onnx |
 | Pocket TTS en español de octubre de 2026 (Kyutai) — `modelo/pocket/es-2026-10/`, convertido y comprimido por nosotros (ver `_pruebas/actualizar-pocket.py`) | Modelo en español | CC-BY-4.0 | https://huggingface.co/kyutai/pocket-tts-without-voice-cloning |
+| Pocket TTS portugués (Kyutai, conversión ONNX int8 KevinAHM) | Motor portugués, metadatos de tamaño locales | CC-BY-4.0 | https://huggingface.co/KevinAHM/pocket-tts-onnx/tree/main/onnx/portuguese |
 | pocket-tts-web (KevinAHM) — base de `voz/pocket.js` | Motor en el navegador | Apache-2.0 | https://huggingface.co/spaces/KevinAHM/pocket-tts-web |
 | sentencepiece.js (`voz/sentencepiece.js`) | Tokenizador de Pocket | Apache-2.0 | https://github.com/google/sentencepiece |
 | Voces Pocket: Alba (Alba MacKenna) | Voz incluida | CC-BY-4.0 | https://huggingface.co/kyutai/tts-voices |
@@ -45,3 +46,11 @@ En las traducciones de Segalá y Moratín solo se actualizaron tildes en desuso 
 Las voces de Pocket con licencia no comercial (Cosette, Jean) no se incluyen a propósito. / Pocket voices under non-commercial licenses (Cosette, Jean) are deliberately left out.
 
 Clonar una voz exige el permiso explícito de esa persona (términos de uso de Kyutai). / Cloning a voice requires that person's explicit permission (Kyutai's terms of use).
+
+## Incorporaciones de la Beta 2
+
+- [Daniela de Argentina](https://huggingface.co/rhasspy/piper-voices/tree/main/es/es_AR/daniela/high), entrenada por larcanio con [OpenSLR 61](https://www.openslr.org/61/). Ver la ficha en modelo/piper y [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). El modelo ONNX se divide en cuatro archivos binarios que el lector reúne en memoria.
+- [Piper WASM](https://www.npmjs.com/package/@diffusionstudio/piper-wasm) 1.0.0 con exportación ESM adaptada y [eSpeak NG](https://github.com/espeak-ng/espeak-ng) con diccionario es-419, GPL-3.0.
+- [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 de Kazuhiko Arase, MIT. [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache-2.0. [lamejs](https://www.npmjs.com/package/@breezystack/lamejs) 1.2.7, LGPL.
+- [Chatterbox](https://github.com/resemble-ai/chatterbox) y [Perth](https://github.com/resemble-ai/Perth) de Resemble AI. El instalador usa las revisiones fijadas en desktop/speech.txt y obtiene los pesos del [modelo multilingüe](https://huggingface.co/ResembleAI/chatterbox) y el [ajuste latinoamericano](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam).
+- [Qt for Python](https://www.qt.io/qt-for-python) se instala desde PyPI. Otras dependencias opcionales de escritorio figuran en desktop/requirements.txt. Los pesos de Chatterbox y los paquetes de Python no se incluyen en los ZIP.

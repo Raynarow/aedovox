@@ -2,7 +2,7 @@
 
 <img src="icono-180.png" width="96" height="96" alt="Aedovox">
 
-# Aedovox
+# Aedovox Beta 2
 
 **Escuchá tus propios textos con voces naturales. Gratis, sin cuenta y entero en tu navegador.**
 
@@ -26,11 +26,21 @@ Tenés el PDF del apunte, el libro que compraste, el paper que te pasaron. Son t
 
 Todo pasa en tu dispositivo: el archivo no sale de tu navegador y la voz se genera con el procesador de tu propia compu o celular.
 
+## Web y escritorio
+
+[Beta 1](https://github.com/Raynarow/aedovox/tree/web-beta-1) → [Beta 2](https://github.com/Raynarow/aedovox/releases/tag/web-beta-2)
+
+[Usar la web](https://aedovox.com/) · [Descargar Desktop alpha](https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1) · [Instalación y requisitos](desktop/README.md)
+
+La Beta 2 incorpora Aeda en tres idiomas, Daniela de Argentina, narradores por personaje, repaso con tarjetas y exportación de notas. Podés guardar capítulos con seguimiento de lectura, exportar WAV o MP3, cifrar una copia y llevar el progreso de varios libros con QR.
+
+La app de escritorio para macOS con Apple Silicon, Windows x64 y Linux x86_64 usa Chatterbox como primera opción y Pocket como alternativa. Es una alpha distribuida por separado y requiere Python. Leé los requisitos antes de descargarla.
+
 ## Qué hace
 
 - 📄 **Lee PDF, EPUB, MOBI, Word (.docx), LibreOffice (.odt), RTF, páginas web (.html), FB2, Markdown, TXT y fotos de páginas**, en **español, inglés y portugués**. Detecta solo el idioma del texto; el portugués de Brasil tiene sus propias voces naturales (Dora, Alex y Santa).
 - 🔍 **También PDF escaneados:** si las páginas son fotos, reconoce el texto en tu dispositivo (OCR), incluso páginas escaneadas de costado. Solo se activa cuando hace falta.
-- 🗣️ **Voces naturales** que corren en tu dispositivo, con dos motores: **Pocket TTS** (Kyutai) y **Kokoro**. El modelo se descarga una sola vez y queda guardado.
+- 🗣️ **Voces naturales** que corren en tu dispositivo, con **Pocket TTS** (Kyutai), **Piper** y **Kokoro**. El modelo se descarga una sola vez y queda guardado.
 - 🎙️ **Tu propia voz:** grabá unos segundos leyendo y Aedovox lee tus textos con ella, también en tu dispositivo. Podés sumar una muestra por idioma para que cada uno suene con su acento natural.
 - ✨ **Sigue el texto frase por frase:** la frase que suena se resalta y la página avanza sola.
 - 🧠 **Modo TDAH** para no perder el hilo (más abajo).
@@ -110,10 +120,10 @@ Si sos desarrollador, investigador o simplemente tenés interés en conocer el f
 ```bash
 git clone https://github.com/Raynarow/aedovox.git
 cd aedovox
-python3 _pruebas/servidor.py . 8790
+node server.mjs
 ```
 
-Una vez iniciado el entorno local, accedé a http://localhost:8790.
+Una vez iniciado el entorno local, accedé a http://127.0.0.1:8792.
 
 ## ¿Cómo podés contribuir?
 
@@ -168,10 +178,12 @@ Código bajo [AGPL-3.0](LICENSE): podés usarlo, estudiarlo, modificarlo y compa
 ### Why it exists
 Your lecture notes, the book you bought, the paper someone sent you: they're yours. Yet listening to them with a voice that doesn't sound robotic usually means paying a subscription, creating an account, or uploading the file to someone else's server. **Aedovox started to fix that:** anyone should be able to listen to the files they own, with natural voices, without paying and without handing over their data. Everything runs on your device.
 
+[Desktop alpha for macOS, Windows and Linux](https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1) uses Chatterbox by default and offers Pocket as an alternative. It requires Python and a separate model download.
+
 ### Features
 - **Reads PDF, EPUB, MOBI, Word (.docx), LibreOffice (.odt), RTF, web pages (.html), FB2, Markdown, TXT and photos of pages** in **English, Spanish and Portuguese**, with automatic language detection; Brazilian Portuguese has its own natural voices (Dora, Alex and Santa).
 - **Scanned PDFs too:** when pages are images, it recognizes the text on your device (OCR), even sideways pages. Only used when needed.
-- **Natural on-device voices** from two engines, **Pocket TTS** (Kyutai) and **Kokoro**, downloaded once and cached.
+- **Natural on-device voices** with **Pocket TTS** (Kyutai), **Piper** and **Kokoro**, downloaded once and cached.
 - **Your own voice:** record a few seconds and Aedovox reads with it, also on your device. Add one sample per language for a natural accent in each.
 - **Follows along sentence by sentence**, highlighting what's being read.
 - **ADHD mode**, library with shelves and progress, highlights, notes, bookmarks, search, passage loop, speed control, sleep timer, pronunciation fixes, light/dark/sepia themes and a phone-friendly player.
@@ -206,10 +218,10 @@ If you are a developer, a researcher or simply curious about how Aedovox works i
 ```bash
 git clone https://github.com/Raynarow/aedovox.git
 cd aedovox
-python3 _pruebas/servidor.py . 8790
+node server.mjs
 ```
 
-Once the local environment is running, open http://localhost:8790.
+Once the local environment is running, open http://127.0.0.1:8792.
 
 ### How can you contribute?
 Any help that improves the reading experience is welcome.

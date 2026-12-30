@@ -116,9 +116,9 @@ function nuclei(us) {
   });
 }
 
-function analyze(word) {
+function analyze(word,engine) {
   const us = units(word);
-  const syl = nuclei(us);
+  const syl = engine ? engine.nuclei(us) : nuclei(us);
   if (!syl.length) return { us, syl, primary: -1 };
   let primary = syl.findIndex((s) => s.idx.some((j) => us[j].acc));
   if (primary < 0) {
@@ -162,7 +162,7 @@ function expandAbbrev(text) {
     });
 }
 
-export function phonemizeEs(text) {
+export function phonemizeEs(text,engine) {
   const clean = spellNumbers(expandAbbrev(text.normalize('NFC')))
     .replace(/[«»]/g, '"').replace(/[¿¡]/g, '').replace(/[“”]/g, '"')
     .toLowerCase();
@@ -170,7 +170,7 @@ export function phonemizeEs(text) {
   const tokens = clean.match(/[a-záéíóúüñ]+|[.,;:!?—…"()-]/g) || [];
   const words = [];
   for (const t of tokens) {
-    if (/^[a-záéíóúüñ]/.test(t)) words.push({ word: t, ...analyze(t) });
+    if (/^[a-záéíóúüñ]/.test(t)) words.push({ word: t, ...analyze(t,engine) });
     else words.push({ punct: t === '-' ? '—' : t });
   }
 

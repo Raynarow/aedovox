@@ -1,0 +1,5 @@
+Package {
+    name: "motor"
+    version: "2.0.0"
+    ffi: Ffi { symbols: ["av_*"] }
+}

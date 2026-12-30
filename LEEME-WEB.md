@@ -1,25 +1,23 @@
-# Aedovox web (en construcción)
+# Aedovox web Beta 2
 
-La misma app, pero corriendo entera en el navegador: sin instalar nada y sin servidor.
+La web funciona como sitio estático en la raíz de un dominio HTTPS. No necesita Python, la aplicación de escritorio ni un servicio de síntesis. Conserva la base IndexedDB `voz-alta-web` de la primera versión en el mismo origen. El perfil de escritorio es independiente.
 
-- `web-api.js` reemplaza al servidor de la Mac: la biblioteca se guarda en el navegador (IndexedDB) y la voz sale del motor de abajo.
-- `voz/worker.js` es el motor de voz natural (Kokoro, modelo liviano de ~90 MB, ONNX Runtime Web). Se baja una vez y queda guardado.
-- `fonemas-es.js` pasa el español escrito a fonemas con reglas propias (coincide en un 96–98 % con eSpeak, el conversor de la versión de Mac). `fonemas-pt.js` hace lo mismo con el portugués de Brasil (coincide en un ~96 % por palabra con eSpeak pt-br). El inglés usa `vendor/phonemizer.js`.
-- **Modo TDAH:** igual que en la Mac, el motor le agrega al modelo (en memoria) una salida con la duración de cada sonido, y de ahí sale cuándo empieza cada palabra (encabezado `X-Marcas`).
-- **Copia de seguridad:** botón 💾 Copia. Guarda toda la biblioteca (libros, progreso, notas, estanterías) en un archivo `.aedovox` y la restaura, también en otra computadora.
-- **Idioma de la interfaz:** `i18n.js` la muestra en español o en inglés según el navegador (otros idiomas → inglés; se cambia abajo de todo). Traduce lo que aparece en pantalla, sin tocar los textos de tus libros. Para sumar un idioma, se agrega un diccionario con las mismas claves.
-- **Donaciones y código:** los enlaces van en `config.js`. Mientras el de donar esté vacío, el botón avisa que abre pronto.
-- **Inglés:** `voz/fonemas-en.js` (eSpeak). `node _pruebas/comparar-en.mjs` lo compara con la Mac (96 % de palabras iguales; el resto son pausas que la web hace mejor, como "Mr.").
-- `voces/` son las voces de Kokoro (sacadas de `voices-v1.0.bin`).
-- **Versión:** `version.txt` y la constante `VERSION` de `web-api.js` las pone `_pruebas/sellar-version.py` antes de cada commit (activar una vez con `git config core.hooksPath _pruebas/ganchos`). Al volver a la pestaña, la app compara las dos y se recarga sola si hay una más nueva: en iPhone, Safari puede mostrar días enteros la copia vieja.
-- `revisar.html` (enlace "Versión" del pie): comprueba en un dispositivo real la versión, el motor guardado, las muestras de voz y que el motor calcule lo mismo que en la Mac. Si cambia un modelo de Pocket en español, hay que actualizar ahí las huellas `EXPECTED`.
-- `_pruebas/`: `node _pruebas/comparar.mjs` compara los fonemas con eSpeak; `servidor.py` sirve la página con los encabezados que habilitan varios hilos.
+## Desarrollo
 
-**Para publicarla hace falta:** un hosting que permita los encabezados `Cross-Origin-Opener-Policy: same-origin` y `Cross-Origin-Embedder-Policy: require-corp` (sin ellos el motor anda con un solo hilo y no llega a tiempo). En Apache/LiteSpeed (Hostinger) los pone `.htaccess`. El modelo (88 MB) va dentro del repositorio, por debajo del límite de 100 MB por archivo de GitHub.
+Usá Node 24 y ejecutá `node server.mjs` desde la raíz. Abrí [la web local](http://127.0.0.1:8792/). El servidor de prueba genera el manifiesto de descargas y el service worker. Para regenerarlos sin iniciar un servidor ejecutá `node server.mjs --build`. El código de instalación y caché está en `_pruebas/offline.js`. La versión precalculada de Blood está en `motor.wasm`, con fuentes en `motor/`. Para reconstruir el módulo instalá Blood, clang y wasm-ld en `tools/` y ejecutá `sh build.sh`.
 
-## Clásicos gratis
+Ejecutá las pruebas desde la raíz con Node.
 
-La biblioteca ofrece libros completos de dominio público en el idioma de la página (`clasicos/indice.json` y un EPUB por libro).
-Un toque lo agrega a la biblioteca del navegador; si se cambia el idioma, los que ya estaban siguen ahí.
-Para sumar uno: verificar que el autor **y el traductor** hayan muerto hace más de 80 años, dejar el EPUB en `clasicos/`,
-agregar su línea en `indice.json` y anotar el origen en `THIRD_PARTY.md`. Los actuales se armaron con `_pruebas/clasicos/`.
+```sh
+for test in v2 reader production library piper aeda; do
+  node "_pruebas/$test.mjs" || exit 1
+done
+```
+
+## Distribución
+
+Ejecutá `python3 scripts/package.py web` después de generar el manifiesto. El ZIP de `dist/` incluye los recursos web y las cabeceras de Apache. Publicá solo su contenido en la raíz, conservando la copia previa hasta verificar el resultado. Para otros servidores configurá los tipos MIME de módulos, WebAssembly y FLAC, además de las cabeceras COOP, COEP y CORP indicadas en `.htaccess`. El nombre del repositorio y el dominio web son independientes. Subir un commit no despliega por sí mismo el dominio.
+
+La caché opcional guarda el lector y los modelos elegidos. El panel diferencia el tamaño total de lo que queda por descargar. Para leer con Aeda por primera vez hacen falta unos 120 MiB por idioma de Pocket. Sus perfiles adicionales pesan entre 280 y 392 KiB. Las comparaciones A/B usan FLAC bajo demanda. El modelo de Chatterbox se instala únicamente en escritorio.
+
+La descarga de lectura conserva las frases, los modos de enfoque y las notas. La exportación de audio genera archivos independientes. Las copias de seguridad excluyen el audio generado. El QR no lleva contraseña y contiene identificadores y posiciones. Compartilo solo con quien deba recibirlos.

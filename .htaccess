@@ -42,3 +42,6 @@ AddType image/svg+xml .svg
 <FilesMatch "\.(html|js|css|webmanifest|json|txt)$">
   Header set Cache-Control "no-cache"
 </FilesMatch>
+
+AddType audio/flac .flac
+RedirectMatch 404 ^/(desktop|scripts|motor)(/|$)

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Aedovox — Lector de texto a voz gratis para PDF y EPUB</title>
+  <title>Aedovox Beta 2 — Lector de texto a voz gratis para PDF y EPUB</title>
   <meta name="description" content="Escuchá libros, documentos y apuntes con voces naturales. Gratis, sin registro y con procesamiento local. Compatible con PDF, EPUB, MOBI, Word, TXT y fotos de páginas.">
   <link rel="canonical" href="https://aedovox.com/">
   <meta name="theme-color" content="#16150f">
@@ -32,7 +32,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="tdah.css">
-</head>
+<link rel="stylesheet" href="studio.css"></head>
 <body>
   <a class="skip-link" href="#lib-content">Saltar al contenido</a>
 
@@ -40,12 +40,12 @@
   <div id="library" class="view">
     <header class="topbar">
       <h1 class="brand"><svg class="brand-logo" viewBox="-6 -6 1320 272" role="img" aria-label="Aedovox" xmlns="http://www.w3.org/2000/svg"><path fill="var(--brand, #E08A5B)" fill-rule="evenodd" d="M2 231L104 39Q123 0 168 0Q212 0 232 40L333 231Q346 260 319 260H279Q254 260 245 240L175 98Q168 85 161 98L91 240Q82 260 57 260H17Q-10 260 2 231Z"/><path fill="currentColor" fill-rule="evenodd" d="M366 215L431 51H477L543 215H500L487 180H420L407 215Z M432 149H475L454 92Z M658 166H574C580 193 614 195 627 175L655 187C628 240 536 222 536 156C536 71 669 70 658 166Z M574 142H622C618 115 579 115 574 142Z M757 45H794V215H759V202C728 236 665 215 665 156C665 96 727 77 757 106Z M757 156C757 116 703 116 703 156C703 196 757 196 757 156Z M931 96H969L994 174L1019 96H1056L1014 215H974Z M1177 96H1218L1239 131L1263 96H1307L1264 156L1307 215H1263L1239 181L1218 215H1177L1214 156ZM803 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M840 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z M1053 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M1090 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z "/><path fill="currentColor" d="M139 162Q139 147 153 154L202 182Q215 190 202 199L153 228Q139 235 139 220Z"/></svg></h1>
-      <button id="voices-mini" class="theme-btn" type="button" aria-label="Mis voces: clonar una voz" title="Mis voces: clonar una voz"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.2" y="2.6" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="theme-btn head-tool" id="av-settings" aria-label="Voces sin conexión" title="Voces sin conexión"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg><span>Voces sin conexión</span></button><button id="voices-mini" class="theme-btn head-tool" type="button" aria-label="Clonar voz" title="Clonar voz"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="7.2" y="2.6" width="5.6" height="9.4" rx="2.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4.6 9.6a5.4 5.4 0 0 0 10.8 0M10 15v2.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Clonar voz</span></button>
       <button id="my-voices-btn" class="btn" type="button" aria-label="Mis voces">🎙<span class="hide-narrow"> Mis voces</span></button>
       <button id="dlm-btn" class="icon-btn small dl-icon-btn" type="button" aria-label="Descargas y espacio" title="Descargas y espacio"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.6"/><path d="M10 5.6v8.2M6.6 10.6 10 14l3.4-3.4"/></svg></button>
       <button id="phone-btn" class="btn" type="button" aria-label="Escuchar en el celular">📱<span class="hide-narrow"> Celular</span></button>
       <a id="donate-top" data-umami-event="donar" data-umami-event-lugar="arriba" class="btn ghost donate-btn web-only js-donate" href="#apoyar" title="Aedovox es gratis y se sostiene con donaciones">♥<span class="hide-narrow"> Donar</span></a>
-      <button id="backup-btn" class="btn" type="button" hidden aria-label="Copia de seguridad de tu biblioteca" title="Guardar o restaurar una copia de tu biblioteca">💾<span class="hide-narrow"> Copia</span></button>
+      <button class="theme-btn head-tool" id="backup-btn" aria-label="Copias de seguridad" title="Copias de seguridad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8v12h16V8M3 4h18v4H3zM10 12h4"/></svg><span>Copias de seguridad</span></button>
       <label class="btn primary add-btn" for="file-input" tabindex="0" role="button" aria-label="Agregar archivo">+ Agregar<span class="hide-narrow"> archivo</span></label>
       <input id="file-input" type="file" accept=".pdf,.epub,.mobi,.azw3,.docx,.odt,.rtf,.html,.htm,.xhtml,.fb2,.md,.markdown,.txt,.doc,.pages,application/pdf,application/epub+zip,text/plain,text/markdown,text/html,application/rtf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.oasis.opendocument.text,image/*,.heic,.heif" multiple hidden>
     </header>
@@ -79,11 +79,31 @@
             Libros, papers, artículos, presentaciones: todo se puede escuchar.</p>
         </div>
         <div class="hero web-only-block">
-          <h2 class="hero-title">Escuchá lo que tenés que leer.</h2>
-          <p class="hero-sub">Tus libros, apuntes, papers y artículos, leídos en voz alta con una voz natural. Para estudiar, enfocarte o informarte en cualquier lado.</p>
-          <label class="btn primary hero-cta" for="file-input" tabindex="0" role="button">+ Agregar un archivo</label>
-          <p class="hero-hint">o arrastralo a esta ventana · PDF, EPUB, Word, TXT, fotos y más · <button id="hero-paste" type="button" class="link">o pegá un texto</button></p>
-          <ul class="hero-points">
+          
+  <div class="av-welcome"><div>
+    <small>LECTOR PERSONAL</small>
+    <h2 class="hero-title">Tus libros,<br><em>en voz alta.</em></h2>
+    <p class="hero-sub">Tus libros, apuntes, papers y artículos, leídos en voz alta con una voz natural. Para estudiar, enfocarte o informarte en cualquier lado.</p>
+    <div class="av-row"><label class="btn primary hero-cta" for="file-input" tabindex="0" role="button">+ Agregar archivo</label>
+    <button class="btn" id="hero-paste">Pegar texto</button></div>
+    <p class="hero-hint">Arrastrá un PDF, EPUB, Word, TXT o foto</p>
+  </div>
+  <section class="av-demo" aria-label="Demostración de voz">
+   <small>MUESTRA DE VOZ &nbsp; / &nbsp; ESPAÑOL</small>
+   <blockquote>“Hay libros que nos acompañan toda la vida.”</blockquote>
+   <div class="av-wave" aria-hidden="true"><i style="height:16px"></i><i style="height:23px"></i><i style="height:38px"></i><i style="height:51px"></i><i style="height:50px"></i><i style="height:37px"></i><i style="height:24px"></i><i style="height:18px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:38px"></i><i style="height:49px"></i><i style="height:47px"></i><i style="height:34px"></i><i style="height:23px"></i><i style="height:19px"></i><i style="height:17px"></i><i style="height:17px"></i><i style="height:24px"></i><i style="height:38px"></i><i style="height:48px"></i><i style="height:44px"></i><i style="height:32px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:17px"></i><i style="height:17px"></i><i style="height:25px"></i><i style="height:38px"></i><i style="height:46px"></i><i style="height:41px"></i><i style="height:30px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:18px"></i><i style="height:18px"></i><i style="height:25px"></i><i style="height:38px"></i><i style="height:44px"></i><i style="height:38px"></i><i style="height:28px"></i><i style="height:23px"></i><i style="height:21px"></i><i style="height:19px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:37px"></i><i style="height:41px"></i><i style="height:35px"></i><i style="height:27px"></i><i style="height:24px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:19px"></i><i style="height:26px"></i><i style="height:36px"></i><i style="height:39px"></i><i style="height:33px"></i><i style="height:26px"></i><i style="height:25px"></i><i style="height:24px"></i></div>
+   <div class="av-row"><button id="av-demo" class="btn">▶ Escuchar muestra</button><span>Eponine · 0:08</span></div>
+   <div class="av-compare">
+    <div class="av-row"><strong>Aeda</strong><small id="av-compare-label">MISMO TEXTO · DOS MOTORES</small></div>
+    <div class="av-ab">
+     <button type="button" id="av-aeda-app" aria-pressed="false"><b>A</b> Chatterbox</button>
+     <button type="button" id="av-aeda-web" aria-pressed="false"><b>B</b> Pocket</button>
+    </div>
+    <span id="av-compare-caption"></span>
+   </div>
+   <audio id="av-sample" preload="none" src="demo.wav"></audio>
+  </section></div>
+  <ul class="hero-points">
             <li><b>Gratis y sin cuenta.</b> Entrás y usás.</li>
             <li><b>También escaneos.</b> Reconoce el texto de los PDF escaneados.</li>
             <li><b>Español, inglés y portugués.</b> Voces naturales que siguen el texto frase por frase.</li>
@@ -109,11 +129,12 @@
       <a class="btn primary donate-btn js-donate" data-umami-event="donar" data-umami-event-lugar="pie" href="#apoyar">♥ Apoyar el proyecto</a>
       <p class="foot-theme"><button id="theme-btn" class="theme-link" type="button" aria-label="Tema" title="Tema"></button><button id="a11y-btn" class="theme-link" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="3.6" r="1.7" fill="currentColor"/><path d="M3.6 6.6 10 8l6.4-1.4M10 8v4.4M10 12.4l-3 5M10 12.4l3 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Accesibilidad</button></p>
       <nav class="foot-links">
-        <span>Tus archivos y tu progreso quedan solo en este navegador. Contamos visitas de forma anónima, sin cookies, para saber si Aedovox sirve; nunca qué leés ni tus voces.</span>
+        <span>Tus archivos y tu progreso quedan solo en este navegador.</span>
         <span class="foot-lang"><button type="button" class="link" data-ui-lang="es">Español</button> · <button type="button" class="link" data-ui-lang="en">English</button> · <button type="button" class="link" data-ui-lang="pt">Português</button></span>
         <button id="restore-link" type="button" class="link">Restaurar una copia</button>
+        <a href="https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1" target="_blank" rel="noopener">Desktop · alpha</a>
         <a class="js-code" href="#" hidden>Código</a>
-        <a href="revisar.html"><span>Versión</span> <span class="js-version"></span></a>
+        <span>Beta 2 · Blood</span>
       </nav>
     </footer>
   </div>
@@ -146,7 +167,10 @@
       <p id="m-next" class="dim"></p>
     </div>
 
-    <main class="reader-main">
+    <nav class="av-bar" aria-label="Herramientas de lectura">
+<button id="av-mode">Escucha</button><button id="av-minus" aria-label="Retroceder unos 15 segundos">−15 s</button><button id="av-plus" aria-label="Avanzar unos 15 segundos">+15 s</button><button id="av-undo" aria-label="Volver" title="Volver" disabled><span>Volver</span></button><button id="av-pdf-review" hidden title="Revisar texto y columnas" aria-label="Revisar PDF"><span>Revisar PDF</span><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg></button><button class="av-icon" id="av-studio" title="Voces y narradores" aria-label="Voces y narradores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button><button class="av-icon" id="av-study" title="Modo estudiante" aria-label="Modo estudiante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg></button><button class="av-icon" id="av-audio" title="Descargas y audio" aria-label="Descargas y audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button><button class="av-icon" id="av-help" title="Ayuda" aria-label="Ayuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg></button></nav>
+<section id="av-listen" hidden><small id="av-title"></small><p id="av-line"></p><button class="btn primary" id="av-bigplay">Reproducir</button></section>
+<main class="reader-main">
       <article id="text" class="page-text" lang="es"></article>
       <div id="pdf-wrap" class="pdf-wrap" hidden><canvas id="pdf-canvas"></canvas></div>
     </main>
@@ -237,6 +261,7 @@
         <li><span class="pt-ic" aria-hidden="true">%</span><span>Tocá el progreso para ver el tiempo que falta de otras formas.</span></li>
         <li><span class="pt-ic" aria-hidden="true">✎</span><span>Seleccioná texto para subrayarlo o anotarlo.</span></li>
       </ul>
+      <p>Usá las ondas para elegir narradores, el birrete para estudiar y la flecha para guardar capítulos sin conexión o exportar audio.</p>
       <button id="player-tip-ok" class="btn primary small" type="button">Entendido</button>
     </aside>
   </div>
@@ -290,9 +315,28 @@
       <button id="notes-review" class="btn small" type="button" title="Escuchar todos los subrayados seguidos, en orden">▶ Repasar subrayados</button>
       <span class="grow"></span>
       <button id="notes-copy" class="btn small" type="button" title="Copia todo como texto (Markdown) para pegarlo en Notas o un documento">Copiar</button>
-      <button id="notes-obsidian" class="btn small" type="button" title="Guarda las notas en tu bóveda de Obsidian (carpeta Voz Alta)">Obsidian</button>
-      <button id="notes-anki" class="btn small" type="button" title="Crea tarjetas de Anki: el subrayado adelante, tu nota atrás">Anki</button>
     </div>
+    <details class="av-note-actions"><summary>Exportar notas</summary><div class="av-row"><button id="notes-md" class="btn small">Descargar notas .md</button><button data-desktop hidden id="notes-obsidian" class="btn small">Abrir en Obsidian</button></div><p id="notes-message" role="status"></p></details>
+ </dialog>
+ <dialog id="study-dialog" class="dlg av-panel" aria-labelledby="study-heading">
+ <form method="dialog" class="dlg-head"><h2 id="study-heading">Estudio</h2><button class="icon-btn small" aria-label="Cerrar">✕</button></form>
+ <div id="study-intro"><p id="note-count"></p><button class="btn primary" id="flash-due">Repasar pendientes</button><button class="btn ghost small" id="study-current">Usar la frase actual</button></div>
+ <div id="notes-flash" hidden>
+ <div class="av-row"><small id="flash-count"></small><button class="btn ghost small" id="flash-play">Escuchar</button></div>
+ <blockquote id="flash-question"></blockquote><p id="flash-answer" hidden></p>
+ <button id="flash-show" class="btn primary">Ver respuesta</button>
+ <div id="flash-grades" hidden><small>¿Cómo te fue?</small><div class="av-row"><button class="btn small" data-grade="0">Otra vez</button><button class="btn small" data-grade="1">Difícil</button><button class="btn small" data-grade="2">Bien</button><button class="btn small" data-grade="3">Fácil</button></div></div>
+ <button class="btn ghost small" id="flash-next">Siguiente tarjeta</button>
+ </div>
+ <p id="notes-feedback" role="status"></p>
+ <details id="study-settings"><summary>Configurar repaso</summary>
+ <label><input type="checkbox" id="study-auto"> Escuchar al mostrar cada lado</label>
+ <label><input type="checkbox" id="study-hide" checked> Ocultar una palabra si falta la nota</label>
+ <div class="av-row"><button class="btn small" id="notes-quiz">Practicar todas</button><button id="flash-edit" class="btn small">Editar pregunta</button><button id="flash-ai" class="btn small">Pregunta con IA local</button></div>
+ <p id="flash-stats"></p></details>
+ <details id="study-export"><summary>Exportar tarjetas</summary>
+ <div class="av-row"><button class="btn small" id="notes-tsv">Descargar Anki .tsv</button><button class="btn small" data-desktop hidden id="notes-anki">Enviar a Anki</button></div>
+ <div id="anki-options" hidden><label>Mazo<select id="anki-deck"></select></label><label>Tipo de nota<select id="anki-model"></select></label><button id="anki-send" class="btn small">Confirmar envío</button></div></details>
   </dialog>
 
   <!-- Temporizador para dormir -->
@@ -425,6 +469,9 @@
       <button class="btn ghost" aria-label="Cerrar">✕</button>
     </form>
     <p id="clone-status" class="status"></p>
+    <label class="field" data-desktop hidden>Motor para mis voces
+      <select id="personal-engine"><option value="chatterbox">Chatterbox</option><option value="pocket">Pocket</option></select>
+    </label>
     <ul id="my-voices" class="my-voices"></ul>
 
     <h3 id="add-voice-title">Agregar una voz</h3>
@@ -609,7 +656,8 @@
       <button class="btn ghost" aria-label="Cerrar">✕</button>
     </form>
     <p class="muted">Tus libros, tu progreso, tus notas y tus estanterías viven solo en este navegador. Si borrás los datos del navegador, se pierden. Guardá una copia de vez en cuando: también sirve para pasar tu biblioteca a otra computadora o a la app de Mac.</p>
-    <p id="backup-state" class="backup-state"></p>
+    <button class="btn" id="av-qr">Sincronizar progreso por QR</button><label class="check"><input type="checkbox" id="av-lock"> Cifrar con contraseña (solo versión 2). Las copias incluyen las muestras de voz.</label>
+<p id="backup-state" class="backup-state"></p>
     <label class="check mac-only"><input type="checkbox" id="backup-voices" checked> Incluir mis voces clonadas (sus grabaciones viajan dentro de la copia: guardala en un lugar seguro)</label>
     <div class="dlg-actions">
       <button id="backup-restore" class="btn" type="button">Restaurar una copia…</button>
@@ -629,15 +677,70 @@
       <button id="dl-cancel" class="link" type="button">Cancelar</button><button id="dl-ok" class="link" type="button" hidden>Entendido</button></div>
   </section>
 
-  <!-- Estadísticas anónimas (Umami, sin cookies): solo cuentan en aedovox.com, nunca qué leés ni tus voces -->
-  <script defer src="https://cloud.umami.is/script.js" crossorigin="anonymous" data-website-id="ae3aeccc-9809-4c58-b132-6456a4c8a1d7"
-    data-domains="aedovox.com" data-exclude-search="true" data-exclude-hash="true"></script>
   <script src="config.js"></script>
   <script src="i18n-pt.js"></script>
   <script src="i18n.js"></script>
   <script src="a11y.js"></script>
   <script src="web-api.js"></script>
-  <script src="tdah.js"></script>
+  
   <script type="module" src="app.js"></script>
-</body>
+
+<dialog class="dlg av-panel" id="av-device">
+<form method="dialog"><button class="btn">Cerrar</button></form>
+<small>AEDOVOX BETA 2 · LOCAL</small><h2>Voces sin conexión</h2>
+<p id="av-diagnostic"></p><p id="av-usage"></p>
+<p>Descargá el lector y las voces que quieras usar. Los libros ya están en este navegador.</p>
+<div id="av-packs"></div><p id="av-progress" role="status"></p>
+<h3>Importar PDF</h3>
+<label><input type="checkbox" id="av-clean"> Omitir márgenes repetidos, citas numéricas y enlaces largos</label>
+<label><input type="checkbox" id="av-cols"> Ordenar dos columnas simples (experimental)</label>
+<h3>Biblioteca</h3><p id="av-stats"></p>
+<div class="av-row"><button class="btn" id="av-transfer">Copia y traslado</button><button class="btn" id="av-sync">Sincronizar con archivo</button><button class="btn" id="av-share">Compartir copia cifrada</button></div>
+<p id="av-backup-note"></p>
+</dialog>
+<dialog class="dlg av-panel" id="av-tools">
+<form method="dialog"><button class="btn">Cerrar</button></form>
+<h2 id="av-tools-title">Voces y narradores</h2><section id="av-voice-pane">
+<div class="av-row"><button class="btn" id="av-focus">Concentración</button><button class="btn" id="av-drive">Controles grandes</button></div>
+<h3>Elegí una voz</h3>
+<div class="av-row"><button class="btn" data-desktop hidden id="av-chatterbox">Chatterbox</button><button class="btn" id="av-natural">Kokoro · 88 MB</button><button class="btn" id="av-hq">Pocket · 120 MB</button></div>
+<h3>Narradores por personaje</h3><p>Para leer «Ana: Hola» con otra voz, elegila y escribí Ana. Dejá el nombre vacío para las frases que comienzan con raya o comillas.</p><label>Voz para diálogos con raya o comillas<select id="av-role"></select></label>
+<label>Nombre del personaje al inicio del parlamento<input id="av-person" placeholder="Ej. Ana"></label>
+<div class="av-row"><button id="av-assign" class="btn">Asignar voz de diálogo</button><button id="av-clear" class="btn">Quitar reparto</button></div>
+<p id="av-cast"></p>
+<label><input id="av-latin" type="checkbox"> Seseo y yeísmo · Kokoro en español (experimental)</label>
+<button id="av-reader-downloads" class="btn">↓ Voces sin conexión</button>
+<label>Motor de Kokoro<select id="av-backend"><option value="wasm">CPU · WASM</option><option value="webgpu">WebGPU si está disponible</option></select></label>
+<button class="btn" id="av-test">Comparar voces y recomendar · hasta 260 MB</button>
+<p id="av-report" role="status"></p>
+<h3>Pronunciación</h3><div class="av-row"><button id="av-dict" class="btn">Exportar diccionario</button><label class="btn">Importar JSON<input id="av-import" type="file" accept=".json" hidden></label></div>
+</section><section id="av-audio-pane" hidden><b id="av-audio-voice"></b>
+<label>Qué querés guardar<select id="av-scope"><option value="some">Elegir capítulos</option><option value="all">Todo el libro</option></select></label>
+<div id="av-chapters"></div><p id="av-amount"></p>
+<h3>Leer sin conexión</h3>
+<p>Guarda el lector y la narración en este navegador. Abrí el libro como siempre para seguir el texto, tomar notas y usar los modos de enfoque. Conservá la voz y los ajustes de lectura.</p>
+<p id="av-saved"></p><div class="av-row"><button class="btn primary" id="av-store">Guardar para leer sin conexión</button><button class="btn" id="av-read" hidden>Abrir en el lector</button></div>
+<details><summary>Exportar un archivo de audio</summary><p>La misma selección, en un solo archivo a velocidad normal y con los narradores asignados.</p>
+<select id="av-format" aria-label="Formato de audio"><option value="mp3">MP3 · 80 kbps</option><option value="wav">WAV</option></select>
+<button class="btn" id="av-wav">Exportar selección</button></details>
+<details id="av-advanced"><summary>Administrar audio guardado</summary>
+<button class="btn small" id="av-track" hidden>Unir capítulo desde acá</button>
+<audio id="av-native" controls hidden style="width:100%"></audio>
+<p id="av-native-tip" hidden>Pista continua para escuchar con la pantalla bloqueada. Dejá abierto el panel.</p>
+<button class="btn ghost small" id="av-remove">Quitar audio del libro</button></details>
+<p>Mantené abierto este panel durante la preparación.</p></section>
+<button class="btn" id="av-cancel" hidden>Cancelar</button><p id="av-job" role="status"></p>
+</dialog>
+<dialog class="dlg av-panel" id="av-pass"><form method="dialog"><h2>Contraseña de la copia</h2><p>Guardala en un lugar seguro. Sin ella no podemos recuperar el contenido.</p><input type="password" autocomplete="off" minlength="10" required placeholder="10 caracteres o más" aria-label="Contraseña"><button value="ok" class="btn primary">Continuar</button><button formnovalidate value="cancel" class="btn">Cancelar</button></form></dialog>
+<dialog class="dlg av-panel" id="av-preview"><h2>Revisar texto del PDF</h2><p id="pdf-copy" hidden>Se creará una copia de lectura. El original mantiene su progreso, sus notas y sus descargas.</p>
+<p>El original se conserva. Revisá las omisiones sugeridas antes de importar. Las páginas editadas mantienen tus cambios hasta restablecerlas.</p>
+<div class="av-row"><label><input type="checkbox" id="pdf-columns"> Ordenar columnas</label><label><input type="checkbox" id="pdf-headers"> Omitir márgenes repetidos</label><label><input type="checkbox" id="pdf-numbers"> Omitir numeración</label><label><input type="checkbox" id="pdf-cites"> Omitir citas numéricas y enlaces largos</label><label><input type="checkbox" id="pdf-refs"> Omitir bibliografía</label><label><input type="checkbox" id="pdf-tables"> Omitir posibles tablas</label><label><input type="checkbox" id="pdf-formulas"> Omitir posibles fórmulas</label><label><input type="checkbox" id="pdf-footnotes"> Omitir posibles notas al pie</label></div>
+<div class="av-row"><button class="btn" id="pdf-prev">←</button><input id="pdf-page" type="number" min="1" aria-label="Página" style="width:5em"><span id="pdf-total"></span><button class="btn" id="pdf-next">→</button><button class="btn small" id="pdf-reset">Restablecer página</button></div>
+<textarea id="pdf-area" aria-label="Texto para escuchar"></textarea><form method="dialog" class="av-row"><button value="ok" class="btn primary">Importar texto revisado</button><button class="btn" value="cancel">Cancelar</button></form></dialog>
+<dialog id="qr-dlg" class="dlg av-panel"><form method="dialog" class="dlg-head"><h2>Sincronizar por QR</h2><button class="btn ghost" aria-label="Cerrar">✕</button></form>
+<p>Pasá el progreso de todos tus libros. Si falta un libro, agregá el mismo archivo después para recuperar la posición. Para trasladar archivos, voces y notas usá la copia completa.</p>
+<p>Sin contraseña. Quien tenga la imagen puede leer los identificadores y posiciones. No incluye títulos ni texto. Solo se aplican avances con fecha más reciente.</p>
+<div class="av-row"><button class="btn" id="qr-make">Crear QR de biblioteca</button><label class="btn">Leer foto o imagen QR<input multiple type="file" id="qr-file" accept="image/*" hidden></label></div>
+<div id="qr-nav" class="av-row" hidden><button class="btn" id="qr-prev">Anterior</button><span id="qr-part"></span><button class="btn" id="qr-next">Siguiente</button></div>
+<canvas id="qr-image" style="max-width:100%;width:420px" hidden></canvas><button class="btn" id="qr-save" hidden>Guardar QR</button><p id="qr-msg" role="status"></p></dialog></body>
 </html>

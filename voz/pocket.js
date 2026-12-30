@@ -1,8 +1,10 @@
+import {loadBlood} from '../src/blood.js';
+const blood=loadBlood();
 /* Voces naturales Pocket TTS (Kyutai, CC BY 4.0) dentro del navegador, en un worker aparte de la página.
    Basado en el worker de KevinAHM/pocket-tts-web (Apache-2.0), reescrito para Aedovox: se pide una frase
    y vuelve su audio entero (Float32, 24 kHz). El modelo de cada idioma (~140 MB) se baja una sola vez.
    Mensajes:
-     { id, type: 'tts', text, lang: 'es'|'en', voice: 'alba' }                       voz incluida
+     { id, type: 'tts', text, lang: 'es'|'en'|'pt', voice: 'alba' }                       voz incluida
      { id, type: 'tts', text, lang, voice: { key, ref?: Float32Array (24 kHz), emb?: { data, dims } } }   voz clonada
    → { id, type: 'audio', audio, sr, secs, emb? }   ·   { type: 'progress', got, total } mientras baja el modelo
    Una voz clonada se "escucha" una sola vez (emb): la página la guarda y después la manda ya lista.
@@ -14,7 +16,7 @@ const ENCODER = 'mimi_encoder_int8.onnx';
 // Español: el modelo que Kyutai volvió a entrenar en octubre de 2026, pasado a onnx por nosotros (_pruebas/actualizar-pocket.py).
 // El de abril estiraba, repetía y susurraba palabras, sobre todo con voces grabadas en inglés (8-10 % de palabras mal → 3-4 %).
 // Cada versión va en una carpeta propia: así una pestaña vieja nunca mezcla piezas de dos modelos.
-const DIR = { es: 'es-2026-10', en: 'en' };
+const DIR = { es: 'es-2026-10', en: 'en', pt:'pt' };
 // Voces incluidas. Las de inglés son las que Kyutai rehízo en septiembre de 2026 para el mismo modelo: terminan en una pausa y no
 // en medio de una palabra. Con las de antes, Marius se quedaba mudo en palabras sueltas ("Yes.") y a veces había un soplido al empezar.
 const VOICES = { es: 'voces', en: 'voces-2026-09' };
@@ -63,7 +65,7 @@ async function load(l, id) {
   if (!ort) {
     ort = await import('../vendor/ort/ort.wasm.min.mjs');
     ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
-    ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(8, self.navigator.hardwareConcurrency || 2) : 1;
+    ort.env.wasm.numThreads = (await blood).threads(true);
   }
   await Promise.all(Object.values(sess).map((s) => s.release?.()));
   sess = {};
@@ -316,7 +318,13 @@ async function voiceState(voice) {
   const key = typeof voice === 'string' ? voice : `c:${voice.key}`;
   if (states.has(key)) return states.get(key);
   let st;
-  if (typeof voice === 'string') {
+  if (voice === 'aeda') {
+    const cache=await caches.open(CACHE);
+    const bytes=await fetchCached(cache,fileURL(lang,'aeda.bin'));
+    if(!bytes.length||bytes.length%4096)throw Error('Perfil de voz incompleto');
+    const data=new Float32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
+    st=await stateFromEmb({data,dims:[1,data.length/1024,1024]});
+  } else if (typeof voice === 'string') {
     if (!meta.predefined_voices.includes(voice)) throw new Error(`no encontré la voz ${voice}`);
     const cache = await caches.open(CACHE);
     st = stateFromRecord(parseVoice(await fetchCached(cache, fileURL(lang, `${VOICES[lang]}/${voice}.bin`))));
@@ -341,8 +349,8 @@ function clean(t) {
   // El español no conoce "¿" ni las mayúsculas con tilde: con "Ítaca" o "Él" se enredaba; con "ítaca" y "él" no.
   if (es) t = t.replace(/¿/g, '').replace(/[A-ZÁÉÍÓÚÜÑ]*[ÁÉÍÓÚÜÑ][A-ZÁÉÍÓÚÜÑ]*/g, (w) => w.toLowerCase());
   return t.replace(/[’‘]/g, "'").replace(/[«»“”„"‹›¡*_#|~^<>{}[\]\\]/g, '')
-    .replace(/(\d)\s*%/g, es ? '$1 por ciento' : '$1 percent').replace(/\s*&\s*/g, es ? ' y ' : ' and ')
-    .replace(/(\d):(?=\d)/g, '$1 ').replace(/(\d)\s*[-–]\s*(?=\d)/g, es ? '$1 a ' : '$1 to ').replace(/(?:…|\.{2,})(?=\s*[a-zà-ÿ])/g, ',').replace(/…|\.{2,}/g, '.')
+    .replace(/(\d)\s*%/g, es ? '$1 por ciento' : lang==='pt'?'$1 por cento':'$1 percent').replace(/\s*&\s*/g, es ? ' y ' : lang==='pt'?' e ':' and ')
+    .replace(/(\d):(?=\d)/g, '$1 ').replace(/(\d)\s*[-–]\s*(?=\d)/g, lang!=='en' ? '$1 a ' : '$1 to ').replace(/(?:…|\.{2,})(?=\s*[a-zà-ÿ])/g, ',').replace(/…|\.{2,}/g, '.')
     .replace(/[;:—–()]|\s-+\s/g, ', ').replace(/[-/]/g, ' ')
     .replace(/\s+/g, ' ').replace(/ (?=[,.!?])/g, '').replace(/,[\s,]*(?=[,.!?])/g, '').replace(/([.!?]),/g, '$1').replace(/^[\s,.]+/, '').replace(/,\s*$/, '.').trim();
 }
@@ -517,7 +525,7 @@ self.onmessage = ({ data }) => {
   const { id } = data;
   queue = queue.then(async () => {
     try {
-      await load(data.lang === 'en' ? 'en' : 'es', id);
+      await load(['en','pt'].includes(data.lang)?data.lang:'es', id);
       if (data.type === 'load') { post({ id, type: 'loaded' }); return; }
       // revisar.html: huella de lo que este equipo calcula al escuchar una muestra fija. Tiene que dar igual en todos.
       if (data.type === 'check') {

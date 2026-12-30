@@ -1,1 +1,11 @@
 .DS_Store
+__pycache__/
+*.py[cod]
+*.log
+.env*
+.venv*/
+dist/
+*.aedovox
+*.vozalta
+*.zip
+tools/

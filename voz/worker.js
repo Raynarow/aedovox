@@ -1,3 +1,5 @@
+import {loadBlood} from '../src/blood.js';
+const blood=loadBlood();
 /* Motor de voz natural (Kokoro) dentro del navegador. Corre en un "worker", aparte de la página,
    así leer no traba la pantalla. El modelo (~90 MB) se baja una sola vez y queda guardado.
    Mensajes: { id, type: 'load' } y { id, type: 'tts', text, voice, speed, lang } → audio (Float32, 24 kHz). */
@@ -99,7 +101,7 @@ async function load(id, prefer) {
   const gpu = prefer === 'webgpu' && !!self.navigator?.gpu && (await self.navigator.gpu.requestAdapter().catch(() => null));
   ort = await import(gpu ? '../vendor/ort/ort.webgpu.min.mjs' : '../vendor/ort/ort.wasm.min.mjs');
   ort.env.wasm.wasmPaths = new URL('../vendor/ort/', import.meta.url).href;
-  ort.env.wasm.numThreads = self.crossOriginIsolated ? Math.min(4, self.navigator.hardwareConcurrency || 2) : 1;
+  ort.env.wasm.numThreads = (await blood).threads(false);
   vocab = await (await fetch(new URL('vocab.json', import.meta.url))).json();
   let last = 0;
   const model = await fetchCached(MODEL_URL, (got, total) => {
@@ -241,13 +243,14 @@ function loudness(x) {
   for (let i = 0; i < x.length; i++) { const v = x[i] * g, a = Math.abs(v); x[i] = a <= 0.8 ? v : Math.sign(v) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19)); }
 }
 
-async function tts({ text, voice, speed = 1, lang }) {
+async function tts({ text, voice, speed = 1, lang, latin }) {
   const t0 = performance.now();
   const style = await voiceStyle(voice);
   const espeakLang = voice.startsWith('b') ? 'en-gb' : 'en-us';
   // Las voces españolas (e…) y brasileñas (p…) leen siempre en su idioma; las inglesas, según el texto.
   const kind = voice.startsWith('e') ? 'es' : voice.startsWith('p') ? 'pt' : lang === 'es' || lang === 'pt' ? lang : 'en';
-  const ph = kind === 'es' ? phonemizeEs(text) : kind === 'pt' ? phonemizePt(text) : await phonemizeEn(text, espeakLang);
+  let ph = kind === 'es' ? phonemizeEs(text,await blood) : kind === 'pt' ? phonemizePt(text) : await phonemizeEn(text, espeakLang);
+  if(latin&&kind==='es') ph=ph.replaceAll('θ','s').replaceAll('ʎ','ʝ');
   const pcm = [];
   let len = 0;
   const acc = { starts: [], pos: [], sounds: 0, end: 0 };

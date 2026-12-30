@@ -6,7 +6,9 @@
   document.documentElement.classList.add('web');
 
   /* ---------- Almacenamiento (IndexedDB) ---------- */
-  const DB_NAME = 'voz-alta-web';
+  const desktop=window.AV_DESKTOP===true;
+  const DB_NAME = desktop?'aedovox-desktop-alpha':'voz-alta-web';
+  const personalEngine=()=>desktop&&localStorage.getItem('av-personal-engine')!=='pocket'?'chatterbox':'pocket';
   const STORES = ['books', 'texts', 'notes', 'files', 'shelves', 'kv', 'voices', 'embs'];
   let dbp = null;
   const open = () => (dbp ??= new Promise((resolve, reject) => {
@@ -115,13 +117,13 @@
   const VOICE_IDS = new Set(VOICES.map((v) => v.id));
 
   // Pocket TTS (Kyutai): voces más naturales, y la que clona tu voz. Solo voces de licencia libre.
-  const POCKET = { es: ['eponine', 'alba', 'fantine', 'azelma', 'marius', 'javert'], en: ['alba', 'eponine', 'fantine', 'azelma', 'marius', 'javert'] };
+  const POCKET = { pt:['aeda'], es: ['aeda','eponine', 'alba', 'fantine', 'azelma', 'marius', 'javert'], en: ['aeda','alba', 'eponine', 'fantine', 'azelma', 'marius', 'javert'] };
   const POCKET_VOICES = Object.entries(POCKET).flatMap(([lang, names]) => names.map((n) => (
     { id: `pk:${n}`, name: n[0].toUpperCase() + n.slice(1), lang, engine: 'pocket', group: 'Voces naturales (Pocket)' })));
   const KOKORO_VOICES = VOICES.map((v) => ({ ...v, group: 'Voces neuronales (Kokoro)' }));
 
   // Cola de cada motor: una frase por vez, para poder reordenar o soltar las que ya no hacen falta (si saltás a otra parte).
-  const lanes = { kokoro: { q: [], busy: false }, pocket: { q: [], busy: false } };
+  const lanes = { chatterbox:{q:[],busy:false}, piper:{q:[],busy:false}, kokoro: { q: [], busy: false }, pocket: { q: [], busy: false } };
   function inLane(name, req, run) {
     const l = lanes[name];
     return new Promise((resolve, reject) => {
@@ -157,9 +159,15 @@
       for (const x of drop) x.reject(new Error('obsoleta'));
     }
   };
+  function resetWorker(engine){
+    if(engine==='piper'){piper?.terminate();piper=null;}else if(engine==='kokoro'){worker?.terminate();worker=null;}else{pocket?.terminate();pocket=null;}
+    for(const [id,p] of pending)if(p.engine===engine){pending.delete(id);p.reject(Error('Se interrumpió el motor. Probá de nuevo.'));}
+  }
+  VOZ.reset=resetWorker;
   function getWorker() {
     if (worker) return worker;
     worker = new Worker(new URL('voz/worker.js', document.baseURI), { type: 'module' });
+    worker.addEventListener('error',()=>resetWorker('kokoro'));
     worker.onmessage = ({ data }) => {
       const p = pending.get(data.id);
       if (workerNote(data)) return;
@@ -173,7 +181,7 @@
   }
   const call = (msg) => new Promise((resolve, reject) => {
     const id = ++seq;
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, engine:'kokoro' });
     getWorker().postMessage({ ...msg, id, ep: localStorage.getItem('va-motor') || undefined });
   });
 
@@ -239,8 +247,8 @@
   }
   function cancelDownload() {
     // Cortar la descarga = cerrar los motores. Lo pedido queda sin respuesta: se avisa como "cancelada".
-    for (const w of [worker, pocket]) w?.terminate();
-    worker = null; pocket = null;
+    for (const w of [worker, pocket, piper]) w?.terminate();
+    worker = null; pocket = null; piper=null;
     VOZ.loaded = false;
     for (const [, p] of pending) p.reject(new Error('cancelada'));
     pending.clear();
@@ -270,7 +278,9 @@
     w(0, 'RIFF'); v.setUint32(4, 36 + f32.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
     v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true);
     v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, f32.length * 2, true);
-    for (let i = 0; i < f32.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f32[i])) * 32767, true);
+    const pcm=new Int16Array(buf,44);
+    window.avBlood.pcm(f32,pcm);
+    if(!pcm.some(v=>Math.abs(v)>32)||!f32.every(Number.isFinite))throw Error('El motor no produjo sonido');
     return new Blob([buf], { type: 'audio/wav' });
   }
 
@@ -279,7 +289,8 @@
   function trim(x, sr, marks) {
     const w = Math.round(sr / 100), n = Math.floor(x.length / w), e = new Float32Array(n);
     let top = 0;
-    for (let k = 0; k < n; k++) { let s = 0; for (let i = k * w; i < (k + 1) * w; i++) s += x[i] * x[i]; e[k] = Math.sqrt(s / w); top = Math.max(top, e[k]); }
+    window.avBlood.energy(x,w,e);
+    for(let k=0;k<n;k++){ e[k]=Math.sqrt(e[k]); top=Math.max(top,e[k]); }
     if (top < 0.005) return { x, marks };
     const min = Math.max(0.0015, top * 0.012);
     let a = 0, b = n;
@@ -293,6 +304,7 @@
   const pocketCall = (msg, transfer) => new Promise((resolve, reject) => {
     if (!pocket) {
       pocket = new Worker(new URL('voz/pocket.js', document.baseURI), { type: 'module' });
+      pocket.addEventListener('error',()=>resetWorker('pocket'));
       pocket.onmessage = ({ data }) => {
         if (workerNote(data)) return;
         const p = pending.get(data.id);
@@ -303,7 +315,7 @@
       };
     }
     const id = ++seq;
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, engine:'pocket' });
     pocket.postMessage({ ...msg, id }, transfer || []);
   });
 
@@ -320,7 +332,7 @@
   }
 
   async function pocketTTS(req) {
-    const lang = req.lang === 'en' ? 'en' : 'es';
+    const lang = req.lang==='pt' && req.voice==='pk:aeda' ? 'pt' : req.lang === 'en' ? 'en' : 'es';
     let voice;
     if (req.voice.startsWith('c:')) {
       const id = req.voice.slice(2);
@@ -349,7 +361,7 @@
 
   /* ---------- Mis voces (clonadas): la grabación queda solo en este navegador ---------- */
   const myVoices = async () => (await all('voices')).sort((a, b) => (a.created < b.created ? -1 : 1))
-    .map(({ id, name, langs }) => ({ id, name, langs, engine: 'pocket' }));
+    .map(({ id, name, langs }) => ({ id, name, langs, engine: personalEngine() }));
   const b64Blob = (b64) => {
     const bin = atob(b64);
     const u8 = new Uint8Array(bin.length);
@@ -402,14 +414,65 @@
     return new Response(null, { status: 405 });
   }
 
+  let piper=null;
+  async function piperTTS(req){
+    if(!piper){
+      piper=new Worker(new URL('voz/piper.js',document.baseURI),{type:'module'});
+      piper.onerror=()=>resetWorker('piper');
+      piper.onmessage=({data})=>{
+        const p=pending.get(data.id);
+        pending.delete(data.id);
+        if(data.error)p?.reject(Error(data.error));else p?.resolve(data);
+      };
+    }
+    const r=await new Promise((resolve,reject)=>{
+      const id=++seq;
+      const timer=setTimeout(()=>{if(pending.has(id))resetWorker('piper')},90000);
+      pending.set(id,{resolve:r=>{clearTimeout(timer);resolve(r)},reject:e=>{clearTimeout(timer);reject(e)},engine:'piper'});
+      piper.postMessage({id,text:req.text,voice:req.voice,expr:req.expr});
+    });
+    measure('piper',r);
+    return new Response(wav(trim(r.audio,r.sr).x,r.sr),{headers:{'Content-Type':'audio/wav'}});
+  }
+  async function desktopTTS(req){
+    const body={text:req.text,lang:req.lang,expr:req.expr||'equilibrada'};
+    if(req.voice.startsWith('c:')){
+      const id=req.voice.slice(2);
+      const info=await get('voices',id);
+      if(!info)throw Error('Voz no disponible');
+      const lang=info.langs.includes(req.lang)?req.lang:info.langs[0];
+      const ref=await get('files','voz-'+id+'-'+lang);
+      if(!ref)throw Error('Falta el audio de referencia');
+      body.wav=await new Promise((resolve,reject)=>{
+        const reader=new FileReader();
+        reader.onerror=()=>reject(reader.error);
+        reader.onload=()=>resolve(reader.result.split(',')[1]);
+        reader.readAsDataURL(ref);
+      });
+    }
+    const start=performance.now();
+    const response=await realFetch('/desktop/tts',{method:'POST',redirect:'error',credentials:'omit',
+      headers:{'Content-Type':'application/json','X-Aedovox':'desktop'},body:JSON.stringify(body),signal:AbortSignal.timeout(600000)});
+    if(!response.ok)throw Error('Chatterbox no está disponible. Revisá la instalación o elegí Pocket.');
+    const data=await response.arrayBuffer();
+    VOZ.backend='Chatterbox';
+    VOZ.lastAudio=(data.byteLength-44)/48000;
+    VOZ.lastSecs=(performance.now()-start)/1000;
+    VOZ.speed.chatterbox=VOZ.lastAudio/VOZ.lastSecs;
+    return new Response(data,{headers:{'Content-Type':'audio/wav'}});
+  }
+  VOZ.personalEngine=personalEngine;
   async function tts(req) {
+    if(desktop&&(req.voice==='cb:aeda'||(req.voice?.startsWith('c:')&&personalEngine()==='chatterbox')))
+      return inLane('chatterbox',req,()=>desktopTTS(req));
+    if(req.voice?.startsWith('pi:'))return inLane('piper',req,()=>piperTTS(req));
     if (req.voice?.startsWith('pk:') || req.voice?.startsWith('c:')) return inLane('pocket', req, () => pocketTTS(req));
     return inLane('kokoro', req, () => kokoroTTS(req));
   }
 
   async function kokoroTTS(req) {
     const voice = VOICE_IDS.has(req.voice) ? req.voice : ({ en: 'af_heart', pt: 'pf_dora' }[req.lang] || 'ef_dora');
-    const r = await call({ type: 'tts', text: req.text, voice, speed: Math.max(0.5, Math.min(2, req.speed || 1)), lang: req.lang });
+    const r = await call({ type: 'tts', text: req.text, latin:req.latin, voice, speed: Math.max(0.5, Math.min(2, req.speed || 1)), lang: req.lang });
     VOZ.backend = r.backend;
     measure('kokoro', r);
     const headers = { 'Content-Type': 'audio/wav' };
@@ -432,19 +495,26 @@
     say.timer = setTimeout(() => { t.hidden = true; }, ms);
   };
   const keysOf = (s) => tx(s, 'readonly', (o) => o.getAllKeys());
-  const entries = async (s) => {
-    const [k, v] = await Promise.all([keysOf(s), all(s)]);
-    return k.map((key, i) => [key, v[i]]);
-  };
-
   async function makeBackup() {
-    const data = {};
-    for (const s of ['books', 'texts', 'notes', 'shelves', 'kv', 'voices']) data[s] = await entries(s);
-    const files = await entries('files');
+    const db = await open();
+    const names = ['books','texts','notes','shelves','kv','voices','files'];
+    const data = await new Promise((resolve,reject)=>{
+      const tx=db.transaction(names,'readonly');
+      const reads=names.map(k=>{
+        const store=tx.objectStore(k);
+        return [k,store.getAllKeys(),store.getAll()];
+      });
+      tx.onabort=()=>reject(tx.error);
+      tx.oncomplete=()=>resolve(Object.fromEntries(reads.map(([s,keys,vals])=>[s,keys.result.map((k,i)=>[k,vals.result[i]])])));
+    });
+    const temp=new Set(data.books.filter(([,b])=>b.temp).map(([k])=>k));
+    for(const s of ['books','notes','texts'])data[s]=data[s].filter(([k])=>!temp.has(k));
+    const files=data.files.filter(([k])=>!temp.has(k));delete data.files;
     const index = { app: 'Aedovox', made: new Date().toISOString(), data, files: files.map(([k, b]) => [k, b.type || '', b.size]) };
     return new Blob([MAGIC + '\n', JSON.stringify(index) + '\n', ...files.map(([, b]) => b)], { type: 'application/octet-stream' });
   }
 
+  window.avBackup=makeBackup;
   async function restoreBackup(file) {
     const head = new Uint8Array(await file.slice(0, 64 * 2 ** 20).arrayBuffer());
     const nl1 = head.indexOf(10);
@@ -458,27 +528,14 @@
     }
     const index = JSON.parse(new TextDecoder().decode(indexBytes));
     let at = nl2 + 1;
-    const files = index.files.map(([k, type, size]) => { const b = file.slice(at, at + size, type); at += size; return [k, b]; });
-    if (at > file.size) throw new Error('la copia está incompleta');
-    // Lo de la copia se suma a lo que ya hay; si un libro está en los dos lados, gana el de la copia.
-    for (const [s, list] of Object.entries(index.data)) {
-      if (!STORES.includes(s)) continue;
-      for (const [k, v] of list) await put(s, k, v);
-    }
-    for (const [k, b] of files) await put('files', k, new Blob([await b.arrayBuffer()], { type: b.type }));
-    const last = await get('kv', 'lastBackup');
-    if (!last || last < index.made) await put('kv', 'lastBackup', index.made);
-    return index.data.books.length;
+    const files = index.files.map(([k, type, size]) => { if(!Number.isSafeInteger(size)||size<0)throw Error('Tamaño inválido'); const b = file.slice(at, at + size, type); at += size; return [k, b]; });
+    if (at !== file.size) throw new Error('la copia está incompleta');
+    return window.vault.restore(await open(), index, files, STORES);
   }
 
-  // El botón 💾 Copia aparece recién cuando hay algo propio para respaldar: un libro que empezaste
-  // a escuchar (no la guía ni un texto pegado sin guardar) o una voz. Restaurar está siempre en el pie.
   async function refreshBackupBtn() {
-    const btn = document.getElementById('backup-btn');
-    if (!btn) return;
-    const books = await tx('books', 'readonly', (o) => o.getAll());
-    const started = books.some((b) => !b.guide && !b.temp && (b.playedAt || b.progress > 0));
-    btn.hidden = !started && !(await keysOf('voices')).length;
+    const btn=document.getElementById('backup-btn');
+    if(btn)btn.hidden=false;
   }
   window.VOZ_BACKUP = { refresh: () => refreshBackupBtn().catch(() => {}) };
 
@@ -585,15 +642,15 @@
       const btn = ev.currentTarget;
       btn.disabled = true;
       try {
-        const blob = await makeBackup();
+        const blob = await window.vault.protect(await makeBackup());
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `Aedovox - copia ${new Date().toISOString().slice(0, 10)}.aedovox`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-        await put('kv', 'lastBackup', new Date().toISOString());
+        await put('kv', 'lastBackup', new Date().toISOString()); localStorage.setItem('av-save', Date.now());
         await backupState();
-        say('Copia guardada en tu carpeta de descargas. Guardala en un lugar seguro.');
+        say('Descarga iniciada. Verificá el archivo. Guardala en un lugar seguro.');
         window.umami?.track('copia-guardada');
       } catch (e) {
         say(`No pude guardar la copia: ${e.message}`, 8000);
@@ -605,7 +662,9 @@
       input.value = '';
       if (!f) return;
       try {
-        const n = await restoreBackup(f);
+        if(window.avReading?.())throw Error('Cerrá el libro abierto antes de restaurar.');
+        const n = await restoreBackup(await window.vault.unlock(f));
+        if(n===null)return;
         say(`Listo: ${n} ${n === 1 ? 'libro restaurado' : 'libros restaurados'}.`);
         setTimeout(() => location.reload(), 1200);
       } catch (e) {
@@ -620,7 +679,7 @@
   // En el iPhone, Safari deja la página abierta en memoria días enteros y, si la cierra, la restaura con la copia vieja
   // sin preguntarle al servidor: un arreglo publicado no llegaba nunca. Al abrir y al volver a la pestaña se compara con
   // version.txt y, si hay una más nueva, se recarga sola. Nunca corta una lectura ni algo a medio hacer (VOZ_APP.idle).
-  const VERSION = '2026-12-24 19:37'; // la pone _pruebas/sellar-version.py
+  const VERSION = '2026-12-30 01:15'; // la pone _pruebas/sellar-version.py
   VOZ.version = VERSION;
   let checking = false;
   async function update(wait = 0) {
@@ -657,7 +716,11 @@
       if (m) return await library(method, m[1], m[2], init.body, init.headers?.['Content-Type']);
       if (path === 'voices') {
         return json({
-          engine: 'kokoro', voices: [...POCKET_VOICES, ...KOKORO_VOICES], my_voices: await myVoices(),
+          engine: 'kokoro', voices: [
+          ...(desktop?['es','en','pt'].map(lang=>({id:'cb:aeda',lang,name:'Aeda · Chatterbox',engine:'chatterbox',group:'Chatterbox'})):[]),
+          ...POCKET_VOICES.map(v=>desktop&&v.id==='pk:aeda'?{...v,name:'Aeda · Pocket'}:v),
+          {id:'pi:ar',name:'Daniela · Argentina',lang:'es',engine:'piper',group:'Latinoamérica (Piper)'},
+          ...KOKORO_VOICES], my_voices: await myVoices(),
           clone: { available: true, ready: true, error: null, status: 'Tus voces y sus grabaciones se guardan solo en este navegador: no se suben a ningún lado.' },
         });
       }
@@ -675,7 +738,7 @@
       if (path.startsWith('clone/downloads')) return json({ downloads: [], offline: false });
       return json({ error: 'Esto no está disponible en la versión web.' }, 404);
     } catch (e) {
-      console.warn('Aedovox (almacenamiento):', e);
+      if(e.message!=='obsoleta')console.warn('Aedovox (almacenamiento):', e);
       const full = e && (e.name === 'QuotaExceededError' || /quota|space|espacio/i.test(e.message || ''));
       return json({ error: e.message || String(e), kind: full ? 'full' : (e && e.name) || 'error' }, full ? 507 : 500);
     }

@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {start} from '../src/blood.js';
+import {phonemizeEs} from '../fonemas-es.js';
+import {margins} from '../src/documents.js';
+import {vault} from '../src/vault.js';
+import {audioBook} from '../src/export.js';
+const b=await start(readFileSync('motor.wasm'));
+const corpus=JSON.parse(readFileSync('_pruebas/ref-es.json'));
+for(const [t] of corpus)assert.equal(phonemizeEs(t,b),phonemizeEs(t));
+console.log('Fonemas idénticos a JS en',corpus.length,'frases');
+const a=Float32Array.from({length:240000},(_,i)=>Math.sin(i/200)*1.2);
+const out=new Int16Array(a.length);b.pcm(a,out);
+assert.deepEqual(out,Int16Array.from(a,v=>Math.min(1,Math.max(-1,v))*32767));
+const energy=new Float32Array(1000);b.energy(a,240,energy);
+energy.forEach((x,i)=>assert.ok(Math.abs(x-a.slice(i*240,i*240+240).reduce((s,v)=>s+v*v,0)/240)<1e-6));
+for(const s of ['a'.repeat(3000),'a'.repeat(259)+'😀'.repeat(1201),'El río, con su corriente. '.repeat(300)]){
+ const chunks=b.split(s);assert.ok(chunks.every(t=>t.length<=260&&t.isWellFormed()));assert.equal(chunks.join('').replaceAll(' ',''),s.replaceAll(' ',''));
+}
+assert.equal(b.recommend(.5,2,1,true),'kokoro');
+assert.equal(b.recommend(.5,.2,1,true),'system');
+assert.equal(b.buffer(.5,1),1500);
+assert.ok(margins(Array(5).fill('Cabecera\n1\n2\n3\n4\n5\nPie')).every(p=>!p.includes('Pie')&&!p.includes('Cabecera')));
+const input={};const dlg={querySelector:()=>input,showModal(){input.value='contraseña ficticia';this.returnValue='ok';this.onclose()}};
+globalThis.document={querySelector:()=>dlg};
+const raw=new Blob(['Copia de prueba']);assert.equal(await (await vault.unlock(await vault.protect(raw,true))).text(),await raw.text());
+const demo=readFileSync('demo.wav'),url=URL.createObjectURL(new Blob([demo]));
+let wav,bytes=0;
+globalThis.window=globalThis;
+globalThis.showSaveFilePicker=async()=>({createWritable:async()=>({write:async x=>{if(x instanceof ArrayBuffer)wav=new DataView(x);else bytes+=x.size||x.byteLength},seek:async()=>{},close:async()=>{}})});
+await audioBook({R:{book:{title:'Prueba'},pages:[['uno','dos']]},pickVoice:()=>({id:'pk:alba'}),chapterAt:()=>null,tts:()=>url},true,()=>null,new AbortController().signal,()=>{});
+assert.equal(wav.getUint32(40,true),bytes-44);assert.equal(bytes,44+2*(demo.length-44+5760));URL.revokeObjectURL(url);
+console.log('OK · PCM, energía, segmentación, búfer, motores, limpieza, cifrado y WAV');

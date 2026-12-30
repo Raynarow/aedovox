@@ -1,0 +1,106 @@
+namespace motor
+
+@export("av_buffer")
+pub fn root(speed: i32, rate: i32) -> i32 {
+    if speed <= 0 { 600 } else if speed < rate { 1500 } else if speed < rate * 2 { 900 } else { 420 }
+}
+
+// Las posiciones son unidades UTF-16, igual que en el lector y sus notas.
+@export("av_cut")
+pub fn cut(t: [u16], limit: u64) -> u64 {
+    if t.len() <= limit { return t.len() }
+    let word = 0u64
+    let clause = 0u64
+    let i = 1u64
+    while i <= limit {
+        if t[i] == 32 || t[i] == 10 {
+            word = i
+            let c = t[i - 1]
+            if c == 44 || c == 59 || c == 58 || c == 8212 || c == 46 { clause = i }
+        }
+        i += 1
+    }
+    if clause >= limit / 3 { return clause }
+    if word > 0 { return word }
+    if t[limit] >= 56320 && t[limit] <= 57343 && limit > 1 { return limit - 1 }
+    limit
+}
+
+@export("av_pcm")
+pub fn pcm(x: [f32], mut out: [i16]) {
+    let i = 0u64
+    while i < x.len() && i < out.len() {
+        let v = x[i]
+        out[i] = if v > 1.0 { 32767 } else if v < -1.0 { -32767 } else { (v.to_f64() * 32767.0).to_i16() }
+        i += 1
+    }
+}
+
+@export("av_threads")
+pub fn threads(cores: i32, memory_gb: i32, pocket: i32) -> i32 {
+    if cores < 2 { return 1 }
+    if memory_gb > 0 && memory_gb <= 2 { return 2 }
+    let cap = if pocket == 1 && memory_gb != 4 { 8 } else { 4 }
+    if cores > cap { cap } else { cores }
+}
+
+@export("av_engine")
+pub fn engine(pocket: i32, kokoro: i32, rate: i32, local: i32) -> i32 {
+    if pocket >= rate * 12 / 10 { return 2 }
+    if kokoro >= rate * 12 / 10 { return 1 }
+    if local == 1 { return 0 }
+    if pocket > kokoro { 2 } else { 1 }
+}
+
+test "velocidad y memoria" {
+    assert threads(12, 2, 1) == 2
+    assert engine(90, 130, 100, 1) == 1
+}
+
+// 0 = consonante, 1 = débil, 2 = fuerte o tónica, 3 = y final.
+// Cada vocal devuelve el índice de la vocal principal de su sílaba, más uno.
+@export("av_nuclei")
+pub fn nuclei(kind: [u8], mut out: [u32]) {
+    let i = 0u64
+    while i < kind.len() && i < out.len() {
+        if kind[i] == 0 {
+            out[i] = 0
+            i += 1
+            continue
+        }
+        let first = i
+        let primary = i
+        let strong = false
+        while i < kind.len() && i < out.len() && kind[i] != 0 {
+            if kind[i] == 2 && strong { break }
+            if !strong {
+                primary = if kind[i] == 3 { first } else { i }
+            }
+            if kind[i] == 2 { strong = true }
+            i += 1
+        }
+        let j = first
+        while j < i {
+            out[j] = primary.to_u32() + 1
+            j += 1
+        }
+    }
+}
+
+// Energía por ventana para el recorte de silencio, conservando marcas de palabra.
+@export("av_energy")
+pub fn energy(x: [f32], width: u64, mut out: [f32]) {
+    if width == 0 { return }
+    let i = 0u64
+    while i < out.len() && i < x.len() / width {
+        let j = i * width
+        let sum = 0.0f64
+        while j < (i + 1) * width {
+            let v = x[j].to_f64()
+            sum += v * v
+            j += 1
+        }
+        out[i] = (sum / width.to_f64()).to_f32()
+        i += 1
+    }
+}
