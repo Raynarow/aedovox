@@ -1,0 +1,2 @@
+chatterbox-tts @ https://codeload.github.com/resemble-ai/chatterbox/zip/ab55923c27757c90cfcc407baa57dc25a7d25217
+resemble-perth @ https://codeload.github.com/resemble-ai/Perth/zip/ff1c8ac55a976971245cdd53c18d6131ca00d993

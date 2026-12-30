@@ -1,0 +1,22 @@
+{
+  "ve.pt": [
+    5698626,
+    "4b16d836bc598509860f6fa068165a8bb5e9ac84f05582dfcf278a5a372879f1"
+  ],
+  "grapheme_mtl_merged_expanded_v1.json": [
+    69989,
+    "69632f47220a788a52ce2661d096453c5655e9bf25289d89a8d832c46ee07dbf"
+  ],
+  "s3gen_v3.pt": [
+    1056903694,
+    "f7abce4b196dae2d08d9296cbebc6521b046079577643b42a19a03499d08721e"
+  ],
+  "t3_mtl23ls_v3.safetensors": [
+    2143989928,
+    "5abca8321ede76f8e61f1cc0d19aea6c946b28871017ce8726f8a69203f05953"
+  ],
+  "t3_es_mx_latam.safetensors": [
+    2143990280,
+    "c66c4517f11c2b35a56e28615c0689deb864cbc411e329552223bbd0a6a063f8"
+  ]
+}
