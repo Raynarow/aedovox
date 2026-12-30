@@ -24,12 +24,16 @@ class Speech:
         self.proc = None
         self.lock = threading.Lock()
 
+    def start(self):
+        # Importar las dependencias en el proceso hijo. Los pesos esperan al primer libro.
+        if self.proc is None or self.proc.poll() is not None:
+            self.proc = subprocess.Popen([os.environ.get("AEDOVOX_ENGINE_PYTHON",sys.executable),
+                str(HERE/"worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+
     def synthesize(self, data):
         with self.lock:
-            if self.proc is None or self.proc.poll() is not None:
-                self.proc = subprocess.Popen([os.environ.get("AEDOVOX_ENGINE_PYTHON",sys.executable),
-                    str(HERE/"worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                    creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+            self.start()
             self.proc.stdin.write(json.dumps(data).encode()+b"\n")
             self.proc.stdin.flush()
             line = self.proc.stdout.readline()
@@ -62,8 +66,10 @@ class Handler(Mobile,BaseHTTPRequestHandler):
     def log_message(self,*args):
         pass
 
-    def headers_for(self, mime, length):
+    def headers_for(self, mime, length, marks=None):
         self.send_response(200)
+        if marks:
+            self.send_header("X-Marcas",",".join(map(str,marks)))
         self.send_header("Content-Type",mime)
         self.send_header("Content-Length",str(length))
         self.send_header("Cross-Origin-Opener-Policy","same-origin")
@@ -121,7 +127,12 @@ class Handler(Mobile,BaseHTTPRequestHandler):
             return self.send_error(400)
         try:
             audio=self.server.speech.synthesize(data)
-            self.headers_for("audio/wav",len(audio))
+            try:
+                from marcas import wav_marks
+                marks=wav_marks(audio,data["text"])
+            except (ImportError,ValueError,ArithmeticError):
+                marks=None
+            self.headers_for("audio/wav",len(audio),marks)
             self.wfile.write(audio)
         except (RuntimeError,ValueError,OSError):
             self.send_error(503)

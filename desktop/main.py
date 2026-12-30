@@ -1,7 +1,7 @@
 """Aedovox Desktop. Una ventana Qt con perfil persistente propio."""
 import sys
 from pathlib import Path
-from PySide6.QtCore import QUrl, QStandardPaths
+from PySide6.QtCore import QUrl, QStandardPaths, QEvent
 from PySide6.QtGui import QDesktopServices, QIcon
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 from PySide6.QtWebEngineCore import QWebEnginePage, QWebEngineProfile, QWebEnginePermission
@@ -50,12 +50,16 @@ if __name__=='__main__':
     app=QApplication(sys.argv)
     app.setApplicationName('Aedovox Alpha')
     app.setOrganizationName('Aedovox')
-    app.setWindowIcon(QIcon(str(ROOT/'icono-512.png')))
+    app.setWindowIcon(QIcon(str(ROOT/'desktop'/'mac-icon.png' if sys.platform=='darwin' else ROOT/'icono-512.png')))
     try:
         server=serve()
     except OSError:
         QMessageBox.warning(None,'Aedovox','No se pudo abrir el puerto local 8877. Comprobá si Aedovox Alpha ya está abierto.')
         sys.exit(1)
+    try:
+        server.speech.start()
+    except OSError:
+        pass  # Pocket sigue disponible. Chatterbox reintenta al leer.
     view=QWebEngineView()
     profile=QWebEngineProfile('aedovox-alpha',app)
     profile.downloadRequested.connect(download)
@@ -72,4 +76,5 @@ if __name__=='__main__':
     server.speech.close()
     server.server_close()
     view.deleteLater()
+    app.sendPostedEvents(view,QEvent.Type.DeferredDelete)
     sys.exit(result)

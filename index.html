@@ -158,8 +158,8 @@
     </div>
 
     <nav class="av-bar" aria-label="Herramientas de lectura">
-<button id="av-mode">Escucha</button><button id="av-minus" aria-label="Retroceder unos 15 segundos">−15 s</button><button id="av-plus" aria-label="Avanzar unos 15 segundos">+15 s</button><button id="av-undo" aria-label="Volver" title="Volver" disabled><span>Volver</span></button><button id="av-pdf-review" hidden title="Revisar texto y columnas" aria-label="Revisar PDF"><span>Revisar PDF</span><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg></button><button class="av-icon" id="av-studio" title="Voces y narradores" aria-label="Voces y narradores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button><button class="av-icon" id="av-study" title="Modo estudiante" aria-label="Modo estudiante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg></button><button class="av-icon" id="av-audio" title="Descargas y audio" aria-label="Descargas y audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button><button class="av-icon" id="av-help" title="Ayuda" aria-label="Ayuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg></button></nav>
-<section id="av-listen" hidden><small id="av-title"></small><p id="av-line"></p><button class="btn primary" id="av-bigplay">Reproducir</button></section>
+<button id="av-mode" type="button">Enfoque</button><button id="av-minus" aria-label="Retroceder unos 15 segundos">−15 s</button><button id="av-plus" aria-label="Avanzar unos 15 segundos">+15 s</button><button id="av-pdf-review" hidden title="Revisar texto y columnas" aria-label="Revisar PDF"><span>Revisar PDF</span><svg viewBox="0 0 24 24" width="16" height="16" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6"/></svg></button><button class="av-icon" id="av-studio" title="Voces y narradores" aria-label="Voces y narradores"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></svg></button><button class="av-icon" id="av-study" title="Modo estudiante" aria-label="Modo estudiante"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6M22 9v7"/></svg></button><button class="av-icon" id="av-audio" title="Descargas y audio" aria-label="Descargas y audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button><button class="av-icon" id="av-help" title="Ayuda" aria-label="Ayuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01"/></svg></button></nav>
+<section id="av-listen" hidden><small id="av-title"></small><button class="btn primary" id="av-bigplay">Reproducir</button></section>
 <main class="reader-main">
       <article id="text" class="page-text" lang="es"></article>
       <div id="pdf-wrap" class="pdf-wrap" hidden><canvas id="pdf-canvas"></canvas></div>
@@ -186,7 +186,7 @@
         <button id="mb-read" type="button">Aa<small>lectura</small></button>
       </div>
       <div class="m-tools">
-        <button id="mb-view" type="button" aria-pressed="false" aria-label="Ver la página entera (texto corrido)">▤<small>página</small></button>
+
         <button id="mb-mark" type="button">✎<small>subrayar</small></button>
         <button id="mb-bookmark" type="button" aria-pressed="false">🔖<small>marcar</small></button>
         <button id="mb-notes" type="button">☷<small>notas</small></button>
@@ -240,19 +240,17 @@
           <select id="voice" aria-label="Voz"></select>
         </label>
       </div>
+      <p id="desktop-prep" class="tip" role="status" hidden></p>
       <p id="clone-prep" class="tip" role="status" hidden></p>
     </footer>
     <!-- Ayuda la primera vez que se abre el reproductor -->
     <aside id="player-tip" class="player-tip" aria-labelledby="player-tip-title" hidden>
-      <b id="player-tip-title">Hacé tuya la lectura</b>
-      <p>Cambiá la voz, ajustá la velocidad o tocá una frase para empezar desde ahí.</p>
-      <ul>
-        <li><span class="pt-ic" aria-hidden="true">☾</span><span>La luna es el temporizador: pausa la lectura después de un rato o al terminar el capítulo.</span></li>
-        <li><span class="pt-ic" aria-hidden="true">%</span><span>Tocá el progreso para ver el tiempo que falta de otras formas.</span></li>
-        <li><span class="pt-ic" aria-hidden="true">✎</span><span>Seleccioná texto para subrayarlo o anotarlo.</span></li>
-      </ul>
-      <p>Usá las ondas para elegir narradores, el birrete para estudiar y la flecha para guardar capítulos sin conexión o exportar audio.</p>
-      <button id="player-tip-ok" class="btn primary small" type="button">Entendido</button>
+      <div class="guide-row"><span id="guide-count"></span><button id="player-tip-ok" class="link" type="button">Omitir</button></div>
+      <div id="guide-copy" aria-live="polite" aria-atomic="true">
+        <b id="player-tip-title"></b><p id="guide-body"></p>
+      </div>
+      <div class="guide-row"><button class="btn small" id="guide-prev" type="button"></button>
+        <button class="btn primary small" id="guide-next" type="button"></button></div>
     </aside>
   </div>
 

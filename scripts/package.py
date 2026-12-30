@@ -29,6 +29,7 @@ def build(platform):
         name="Aedovox-Web-Beta-2"
     else:
         paths.update("desktop/"+p for p in SOURCES+[LAUNCHERS[platform]])
+        if platform.startswith("macOS"):paths.add("desktop/mac-icon.png")
         name="Aedovox-Desktop-Alpha-1-"+platform
     archive=OUT/(name+".zip")
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:

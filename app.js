@@ -1,3 +1,5 @@
+import {focusTracker} from './src/focus.js';
+import {guide} from './src/guide.js';
 import {preview} from './src/academic.js';
 import {lookup,discard,status as savedAudio} from './src/download.js';
 import {initialVoice} from './src/samples.js';
@@ -1801,42 +1803,45 @@ async function ttsError(r) {
   return new Error(msg || `el servidor respondió ${r.status}`);
 }
 
+const clipSeconds=new Map();
 const ttsDone = new Set(); // claves de las frases ya listas para sonar
 function clearTTS() {
  for(const job of ttsCache.values())job.then(url=>{URL.revokeObjectURL(url);ttsMarks.delete(url)},()=>{});
- ttsCache.clear(); ttsDone.clear();
+ ttsCache.clear(); ttsDone.clear(); clipSeconds.clear();
 }
 function ttsKey(original, voice, speed, lang = R.lang) {
   const mode=voice.startsWith('c:')?window.VOZ_WEB.personalEngine():voice.startsWith('pi:')?'piper2':'';
-  return `${mode}${settings.latin?1:0}|${voice}|${speed.toFixed(2)}|${CLAUSE_PAUSE[settings.expr] ?? 0.12}|${settings.expr}|${lang}|${spoken(original)}`;
+  const variant=window.AV_DESKTOP&&lang==='es'&&mode==='chatterbox'&&neural.my.find(v=>'c:'+v.id===voice)?.acento==='general'?'mtl|':'';
+  return `${variant}${mode}${settings.latin?1:0}|${voice}|${speed.toFixed(2)}|${CLAUSE_PAUSE[settings.expr] ?? 0.12}|${settings.expr}|${lang}|${spoken(original)}`;
 }
 // ahead: se pide por adelantado (en la web, se puede soltar si saltás a otra parte).
-function fetchTTS(original, voice, speed, lang = R.lang, ahead = false) {
+function fetchTTS(original, voice, speed, lang = R.lang, ahead = false, book = R.book?.id) {
   const text = spoken(original);
   const clause_pause = CLAUSE_PAUSE[settings.expr] ?? 0.12;
   const expr = settings.expr;
-  const book = R.book?.id;
   const key = ttsKey(original, voice, speed, lang);
   if (!ttsCache.has(key)) {
     const job = lookup(book,key).catch(()=>null).then(hit=>hit||fetch('/api/tts', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ text, voice, speed, clause_pause, expr, lang, book, key, ahead, latin:settings.latin }),
+      body: JSON.stringify({ text, voice, speed, clause_pause, expr, lang, book, key, ahead, latin:settings.latin, temporary:!!R.book?.temp }),
     }))
       .then(async (r) => {
         if (!r.ok) throw await ttsError(r);
-        const url = URL.createObjectURL(await checkedAudio(await r.blob()));
+        const clip=await checkedAudio(await r.blob());
+        const url=URL.createObjectURL(clip);
+        if(window.AV_DESKTOP&&clip.type.includes("wav"))clipSeconds.set(key,(clip.size-44)/48000);
         const marks = r.headers.get('X-Marcas'); // cuándo empieza cada palabra (para el modo TDAH)
         if (marks) ttsMarks.set(url, marks.split(',').map(Number));
         ttsDone.add(key);
         return url;
       });
-    job.catch(() => ttsCache.delete(key));
+    job.catch(() => {if(ttsCache.get(key)===job)ttsCache.delete(key)});
     ttsCache.set(key, job);
     while (ttsCache.size > 30) {
       const [oldKey, oldJob] = ttsCache.entries().next().value;
       ttsCache.delete(oldKey);
-      ttsDone.delete(oldKey);
+      ttsDone.delete(oldKey);clipSeconds.delete(oldKey);
       oldJob.then((u) => { URL.revokeObjectURL(u); ttsMarks.delete(u); }, () => {});
     }
   }
@@ -1891,7 +1896,7 @@ function upcoming(n) {
   let { page, s } = R;
   while (out.length < n && page < R.pages.length) {
     s++;
-    if (s >= R.pages[page].length) { page++; s = 0; continue; }
+    if (s >= R.pages[page].length) { page++; s = -1; continue; }
     out.push(R.pages[page][s]);
   }
   return out;
@@ -1905,7 +1910,7 @@ const BUFFER_MAX_MS = 15000;
 const engineSpeed = (engine) => window.VOZ_WEB?.speed?.[engine] || 0; // 0: todavía no se midió
 
 function aheadTexts(engine) {
-  if(engine==='chatterbox')return upcoming(1);
+  if(engine==='chatterbox')return upcoming(window.AV_DESKTOP?16:1);
   if (!IS_WEB) return upcoming(engine === 'clone' ? 3 : 2);
   const v = engineSpeed(engine);
   const want = blood.buffer(v,settings.rate);
@@ -1916,6 +1921,42 @@ function aheadTexts(engine) {
 }
 
 // ¿Si empieza a sonar ahora, cada frase va a llegar a tiempo? items: { len, done, playback } en orden.
+function desktopQueue(current){
+  const rows=[];
+  let chars=0;
+  for(const text of [current,...aheadTexts('chatterbox')]){
+    const v=studio.narrator(text)||pickVoice(R.lang);
+    if(!v)break;
+    const {ks:speed,playback}=neuralSpeed(text,v.engine);
+    rows.push({text,voice:v.id,speed,playback,key:ttsKey(text,v.id,speed)});
+    chars+=text.length;
+    if(chars>=1500)break;
+  }
+  return rows;
+}
+
+// Reunir una reserva al arrancar o después de un salto. La cola sigue trabajando al reproducir.
+async function desktopBuffer(token,rows,jobs){
+  const status=$('#desktop-prep'),start=performance.now();
+  const target=Math.min(rows.length,6);
+  let seconds=0;
+  for(let i=0;i<target;i++){
+    if(token!==R.token||!R.playing)return;
+    const wait=24000-(performance.now()-start);
+    if(wait<=0||seconds>=12)return;
+    if(!ttsDone.has(rows[i].key)){
+      status.hidden=false;
+      status.textContent='Chatterbox · Preparando lectura continua… '+Math.round(seconds)+' s listos';
+      let timer;
+      try{await Promise.race([jobs[i],new Promise(resolve=>{timer=setTimeout(resolve,wait)})])}
+      catch{return}
+      finally{clearTimeout(timer)}
+    }
+    if(!ttsDone.has(rows[i].key))return;
+    seconds+=(clipSeconds.get(rows[i].key)||rows[i].text.length/CHARS_PER_SEC)/rows[i].playback;
+  }
+}
+
 function flowsWell(items, speed) {
   let made = 0, played = 0; // segundos desde ahora
   for (const x of items) {
@@ -2040,9 +2081,16 @@ async function primeOpening(book){
   // Preparar solamente si el paquete está completo. No iniciar descargas al abrir libros.
   const {lang,page,s}=R;
   const text=R.pages[page]?.[s];
-  if(!text||navigator.connection?.saveData||document.hidden)return;
+  if(!text)return;
   const choice=studio.narrator(text)||pickVoice(lang);
-  if(!choice||choice.engine==='chatterbox'||choice.value.startsWith('c:'))return;
+  if(window.AV_DESKTOP&&choice?.engine!=='chatterbox')window.VOZ_WEB.keep([]);
+  if(window.AV_DESKTOP&&choice?.engine==='chatterbox'){
+    const rows=desktopQueue(text);
+    window.VOZ_WEB.keep(rows.map(r=>r.key));
+    for(const row of rows)fetchTTS(row.text,row.voice,row.speed,lang,true).catch(()=>{});
+    return;
+  }
+  if(navigator.connection?.saveData||document.hidden||!choice||choice.engine==='chatterbox'||choice.value.startsWith('c:'))return;
   try{
     const {files}=await (await fetch('/packs.json')).json();
     const p=choice.engine==='piper'?choice.id.slice(3):choice.engine==='pocket'?lang:'ko';
@@ -2069,23 +2117,14 @@ function maybeAskSupport(book) {
 
 // Cada libro conserva su propio aviso. La ayuda siempre queda disponible.
 function showPlayerTip(force=false) {
-  const tip=$('#player-tip');
-  const key='av-help-v2-'+R.book.id;
-  tip.hidden=!force && !!localStorage.getItem(key);
-  $('#player-tip-ok').onclick=()=>{
-    tip.hidden=true;
-    if(!R.book?.temp)localStorage.setItem(key,'1');
-  };
+  guide.open(R.book,force);
 }
 $('#av-help').onclick=()=>showPlayerTip(true);
-document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&!$('#player-tip').hidden&&!$('#reader').hidden&&!document.querySelector('dialog[open]')){
-    e.stopPropagation();$('#player-tip-ok').click();
-  }
-},true);
 
 function closeBook() {
+  guide.hide();
   stop();
+  if(window.AV_DESKTOP)window.VOZ_WEB.keep([]);
   clearTimeout(prepTimer);
   cancelPrep();
   if (R.book?.temp) db.remove(R.book.id);
@@ -2297,6 +2336,7 @@ function play() {
 function stop() {
   R.playing = false;
   R.flowing = false;
+  $('#desktop-prep').hidden=true;
   $('#play').classList.remove('loading');
   R.token++;
   clearTimeout(R.timer);
@@ -2407,6 +2447,28 @@ function speakCurrent() {
     const once = (fn) => { let p; return () => (p ??= fn()); };
     setLoading(true);
 
+    if(window.AV_DESKTOP&&choice.engine==='chatterbox'){
+      const rows=desktopQueue(text);
+      window.VOZ_WEB.keep(rows.map(r=>r.key));
+      const continuous=R.flowing&&ttsDone.has(rows[0].key);
+      R.flowing=false;
+      if(!ttsDone.has(rows[0].key)){
+        $('#desktop-prep').hidden=false;
+        $('#desktop-prep').textContent='Chatterbox · Preparando la voz…';
+      }
+      const jobs=rows.map((r,i)=>{
+        const job=fetchTTS(r.text,r.voice,r.speed,R.lang,i!==0);
+        job.catch(()=>{});
+        return job;
+      });
+      playParts([once(async()=>{
+        const url=await jobs[0];
+        if(!continuous&&!pausedClip)await desktopBuffer(token,rows,jobs);
+        if(token===R.token)$('#desktop-prep').hidden=true;
+        return url;
+      })]).then(()=>{if(token===R.token)R.flowing=true}).catch(fail);
+      return;
+    }
     if (IS_WEB) {
       const list = [text, ...follow()];
       const keys = list.map((t) => ttsKey(t, choice.id, neuralSpeed(t, choice.engine).ks));
@@ -2457,6 +2519,7 @@ function speakCurrent() {
   u.onboundary = (e) => {
     if (token !== R.token || e.name === 'sentence') return;
     R.wordAt = u.text.slice(0, e.charIndex).split(/\s+/).filter(Boolean).length;
+    tracker.boundary();
   };
   u.onend = () => {
     if (token !== R.token || !R.playing) return;
@@ -2478,7 +2541,6 @@ function speakCurrent() {
 }
 
 function jumpTo(page, s) {
-  studio.remember();
   const L = R.loop, V = R.review?.list[R.review.i];
   if (L && (page !== L.page || s < L.from || s > L.to)) endStudy();
   if (V && (page !== V.page || s < V.start.s || s > V.end.s)) endStudy();
@@ -2491,6 +2553,7 @@ function jumpTo(page, s) {
   else { highlight(); updateLabels(); }
   savePosition();
   if (was) play();
+  else if(window.AV_DESKTOP)primeOpening(R.book);
 }
 
 function stepSentence(dir) {
@@ -2919,6 +2982,7 @@ function renderPron() {
    ========================================================= */
 // "← Biblioteca" con el libro sonando: la lectura sigue y arriba queda una barra con pausa.
 function leaveReader() {
+  guide.hide();
   window.TDAH?.newSession(); // los puntos del modo TDAH cuentan por sesión de lectura
   if (!R.playing) { closeBook(); return; }
   R.minimized = true;
@@ -3187,6 +3251,19 @@ async function preloadLastBook() {
     .filter((b) => b.lastOpenedAt && b.progress < 0.999)
     .sort((a, b) => b.lastOpenedAt - a.lastOpenedAt)[0];
   const choice = last && pickVoice(last.lang);
+  if(window.AV_DESKTOP&&last?.playedAt&&!last.temp){
+    const voice=last.prefs?.voice||choice?.value;
+    const {c,k}=voiceOptions(last.lang);
+    const previous=[...c,...k].find(v=>v.value===voice);
+    if(previous?.engine==='chatterbox'){
+      const pages=await db.getText(last.id);
+      const notes=await db.getNotes(last.id);
+      if(!pages||R.book||notes?.cast?.length||last.prefs?.expr&&last.prefs.expr!==settings.expr)return;
+      const rows=windowTexts(pages,last.pos.page,last.pos.s).slice(0,6);
+      for(const text of rows)fetchTTS(text,previous.id,1,last.lang,true,last.id).catch(()=>{});
+      return;
+    }
+  }
   if (choice?.engine !== 'clone') return;
   const pages = (await db.getText(last.id)) || [];
   const texts = windowTexts(pages, Math.min(last.pos.page, Math.max(pages.length - 1, 0)), last.pos.s);
@@ -3293,6 +3370,7 @@ function renderMyVoices() {
       o.value = val;
       accent.append(o);
     }
+    if(window.AV_DESKTOP&&v.engine==='chatterbox')accent.classList.add('native-accent');
     accent.value = v.acento || 'latino';
     accent.onchange = async () => {
       const r = await fetch(`/api/my-voices/${v.id}`, {
@@ -3996,10 +4074,11 @@ function mSentence(d) {
   }
   return '';
 }
+const tracker=focusTracker($('#m-now'),audio,ttsMarks,R);
 function mSync() {
   if (!R.book || !R.pages || !$('#m-top')) return;
   $('#m-prev').textContent = mSentence(-1);
-  $('#m-now').textContent = R.pages[R.page]?.[R.s] || (R.book.total ? '' : 'Este archivo no tiene texto para leer.');
+  tracker.sync(R.pages[R.page]?.[R.s] || (R.book.total ? '' : 'Este archivo no tiene texto para leer.'));
   $('#m-next').textContent = mSentence(1);
   $('#m-book').textContent = R.book.title;
   $('#m-chapter').textContent = chapterAt(R.page, R.s)?.title || R.book.author || '';
@@ -4120,11 +4199,18 @@ function mSleep() {
   });
 }
 
-function mPageView(on) {
-  $('#reader').classList.toggle('m-page', on);
-  $('#mb-view').setAttribute('aria-pressed', String(on));
-  if (on) highlight();
+function pageView(){
+  studio.view('page');
+  highlight();
 }
+$('#av-mode').onclick=()=>{
+  const mode=$('#reader').dataset.view;
+  if(mode==='listen')pageView();
+  else {
+    studio.view(mode==='page'?'focus':'listen');
+    mSync();
+  }
+};
 
 $('#m-close').onclick = leaveReader;
 $('#m-more').onclick = () => openBookMenu(R.book.id);
@@ -4138,8 +4224,7 @@ $('#mb-toc').onclick = () => openToc('toc');
 $('#mb-sleep').onclick = mSleep;
 $('#mb-voice').onclick = mVoices;
 $('#mb-read').onclick = (e) => { e.stopPropagation(); togglePop($('#read-pop'), e.currentTarget); };
-$('#mb-view').onclick = () => mPageView(!$('#reader').classList.contains('m-page'));
-$('#mb-mark').onclick = () => { mPageView(true); toast('Seleccioná el texto con el dedo para subrayarlo o anotarlo.'); };
+$('#mb-mark').onclick = () => { pageView(); toast('Seleccioná el texto con el dedo para subrayarlo o anotarlo.'); };
 $('#mb-bookmark').onclick = toggleBookmark;
 $('#mb-notes').onclick = () => $('#notes-btn').click();
 $('#mb-tdah').onclick = () => $('#tdah-btn').click();
@@ -4187,7 +4272,9 @@ $('#expr').onchange = (e) => {
   settings.expr = e.target.value;
   saveSettings();
   saveBookPrefs();
-  if (R.playing) restartIfPlaying(); else prepareAhead();
+  if (R.playing) restartIfPlaying();
+  else if(window.AV_DESKTOP)primeOpening(R.book);
+  else prepareAhead();
 };
 
 $('#lang').onchange = (e) => {
@@ -4217,10 +4304,13 @@ $('#voice').onchange = async (e) => {
   saveSettings();
   saveBookPrefs();
   if (pickVoice(R.lang)?.engine === 'clone') warmClone(); else cancelPrep();
-  if (R.playing) restartIfPlaying(); else prepareAhead();
+  if (R.playing) restartIfPlaying();
+  else if(window.AV_DESKTOP)primeOpening(R.book);
+  else prepareAhead();
 };
 
 $('#toggle-view').onclick = (e) => {
+  pageView();
   R.showPdf = !R.showPdf;
   e.currentTarget.textContent = R.showPdf ? 'Ver texto' : 'Ver página';
   e.currentTarget.setAttribute('aria-pressed', R.showPdf);

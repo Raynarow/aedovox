@@ -99,7 +99,7 @@
       return json({ ok: true });
     }
     if (method === 'DELETE') {
-      if (kind === 'books') { for (const s of ['books', 'texts', 'notes', 'files']) await del(s, item); }
+      if (kind === 'books') { await forgetRecent(item).catch(()=>{}); for (const s of ['books', 'texts', 'notes', 'files']) await del(s, item); }
       else if (kind === 'shelves') await del('shelves', item);
       else return notFound();
       return json({ ok: true });
@@ -362,7 +362,7 @@
 
   /* ---------- Mis voces (clonadas): la grabación queda solo en este navegador ---------- */
   const myVoices = async () => (await all('voices')).sort((a, b) => (a.created < b.created ? -1 : 1))
-    .map(({ id, name, langs }) => ({ id, name, langs, engine: personalEngine() }));
+    .map(({ id, name, langs, acento }) => ({ id, name, langs, acento, engine: personalEngine() }));
   const b64Blob = (b64) => {
     const bin = atob(b64);
     const u8 = new Uint8Array(bin.length);
@@ -402,6 +402,7 @@
       v.updated = new Date().toISOString();
       await put('voices', id, v);
       await del('files', `voz-${id}-${sub}`);
+      await forgetRecent().catch(()=>{});
       for (const k of await keysOf('embs')) if (String(k).startsWith(`${id}:`)) await del('embs', k);
       return json({ id, name: v.name, langs: v.langs });
     }
@@ -409,9 +410,15 @@
       for (const l of ['es', 'en']) await del('files', `voz-${id}-${l}`);
       for (const k of await keysOf('embs')) if (String(k).startsWith(`${id}:`)) await del('embs', k);
       await del('voices', id);
+      await forgetRecent().catch(()=>{});
       return json({ ok: true });
     }
-    if (method === 'PATCH') return json({ ok: true });
+    if (method === 'PATCH'&&desktop){
+      const {acento}=await bodyJSON(body);
+      if(!['latino','general'].includes(acento))return json({error:'Acento inválido'},400);
+      await put('voices',id,{...v,acento});
+      return json({ok:true});
+    }
     return new Response(null, { status: 405 });
   }
 
@@ -435,12 +442,46 @@
     measure('piper',r);
     return new Response(wav(trim(r.audio,r.sr).x,r.sr),{headers:{'Content-Type':'audio/wav'}});
   }
+  // Caché de lectura reciente de escritorio, independiente de las descargas elegidas.
+  const speechCache='av-desktop-recent-v1';
+  async function recentKey(req){
+    if(!req.book||req.temporary||!globalThis.caches)return null;
+    const info=req.voice.startsWith('c:')?await get('voices',req.voice.slice(2)):null;
+    const source=JSON.stringify([req.voice,req.lang,req.expr,req.text,info?.updated,info?.acento]);
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source));
+    return '/__recent/'+encodeURIComponent(req.book)+'/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  async function forgetRecent(book){
+    if(!desktop||!globalThis.caches)return;
+    if(!book)return caches.delete(speechCache);
+    const cache=await caches.open(speechCache);
+    for(const k of await cache.keys())if(new URL(k.url).pathname.startsWith('/__recent/'+encodeURIComponent(book)+'/'))await cache.delete(k);
+  }
+  async function recentSpeech(req){
+    const key=await recentKey(req).catch(()=>null);
+    if(!key)return inLane('chatterbox',req,()=>desktopTTS(req));
+    const cache=await caches.open(speechCache).catch(()=>null);
+    const hit=cache?await cache.match(key).catch(()=>null):null;
+    if(hit)return hit;
+    return inLane('chatterbox',req,async()=>{
+      const audio=await desktopTTS(req);
+      try{
+        if(cache&&await get('books',req.book)&&key===await recentKey(req)){
+          const keys=await cache.keys();
+          for(const k of keys.slice(0,Math.max(0,keys.length-255)))await cache.delete(k);
+          await cache.put(key,audio.clone());
+        }
+      }catch{/* Sin espacio se sigue leyendo en memoria. */}
+      return audio;
+    });
+  }
   async function desktopTTS(req){
     const body={text:req.text,lang:req.lang,expr:req.expr||'equilibrada'};
     if(req.voice.startsWith('c:')){
       const id=req.voice.slice(2);
       const info=await get('voices',id);
       if(!info)throw Error('Voz no disponible');
+      body.accent=info.acento||'latino';
       const lang=info.langs.includes(req.lang)?req.lang:info.langs[0];
       const ref=await get('files','voz-'+id+'-'+lang);
       if(!ref)throw Error('Falta el audio de referencia');
@@ -460,7 +501,10 @@
     VOZ.lastAudio=(data.byteLength-44)/48000;
     VOZ.lastSecs=(performance.now()-start)/1000;
     VOZ.speed.chatterbox=VOZ.lastAudio/VOZ.lastSecs;
-    return new Response(data,{headers:{'Content-Type':'audio/wav'}});
+    const headers={'Content-Type':'audio/wav'};
+    const marks=response.headers.get('X-Marcas');
+    if(marks)headers['X-Marcas']=marks;
+    return new Response(data,{headers});
   }
   async function webChatterbox(req){
     const {generate}=await import('./src/chatterbox.js');
@@ -481,7 +525,7 @@
   VOZ.personalEngine=personalEngine;
   async function tts(req) {
     if((req.voice==='cb:aeda'||(req.voice?.startsWith('c:')&&personalEngine()==='chatterbox')))
-      return inLane('chatterbox',req,()=>desktop?desktopTTS(req):webChatterbox(req));
+      return desktop?recentSpeech(req):inLane('chatterbox',req,()=>webChatterbox(req));
     if(req.voice?.startsWith('pi:'))return inLane('piper',req,()=>piperTTS(req));
     if (req.voice?.startsWith('pk:') || req.voice?.startsWith('c:')) return inLane('pocket', req, () => pocketTTS(req));
     return inLane('kokoro', req, () => kokoroTTS(req));

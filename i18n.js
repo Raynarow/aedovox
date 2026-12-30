@@ -561,6 +561,7 @@
     ["Quitar reparto","Clear cast","Limpar elenco"],
     ["Elegí una voz","Choose a voice","Escolha uma voz"],
     ["Controles grandes","Large controls","Controles grandes"],
+    ["Enfoque","Focus","Foco"],
     ["Concentración","Focus","Foco"],
     ["La exportación usa la voz neuronal elegida a velocidad normal. Para libros largos, guardá una parte por vez.","Audio uses the selected neural voice at normal speed. For long books, save one section at a time.","O áudio usa a voz neural escolhida na velocidade normal. Para livros longos, salve uma parte por vez."],
     ["El archivo incluye los narradores asignados. Mantené esta ventana abierta mientras se genera el audio.","Includes assigned voices. Keep this window open while audio is generated.","Inclui as vozes atribuídas. Mantenha esta janela aberta durante a geração do áudio."],
@@ -600,7 +601,7 @@
   if (!dict) return;
 
   // Lo que es tuyo (el texto de los libros, títulos, notas, nombres de estanterías) no se traduce.
-  const KEEP = '#av-chapters, #pdf-area, #av-line, #av-title, #av-audio-voice, #av-cast, #notes-flash blockquote, #flash-answer, #anki-options option, .foot-lang, #text, #m-text, .m-title, .page-text, .card-title, .reader-title, .np-title, .info h2, .shelf-name, .shelf-title, .note-note, .note-go, .pron-from, .pron-to, #search-list, #book-dlg-title, .tdah-caption, .cover, script, style, textarea';
+  const KEEP = '#player-tip, #av-chapters, #pdf-area, #av-title, #av-audio-voice, #av-cast, #notes-flash blockquote, #flash-answer, #anki-options option, .foot-lang, #text, #m-text, .m-title, .page-text, .card-title, .reader-title, .np-title, .info h2, .shelf-name, .shelf-title, .note-note, .note-go, .pron-from, .pron-to, #search-list, #book-dlg-title, .tdah-caption, .cover, script, style, textarea';
   const ATTRS = ['title', 'aria-label', 'placeholder', 'label'];
   const keep = (el) => el && el.closest?.(KEEP);
 

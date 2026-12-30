@@ -50,8 +50,8 @@ def load_t3(fname, device):
 T3_FILES = {"latam": "t3_es_mx_latam.safetensors", "mtl": "t3_mtl23ls_v3.safetensors"}
 
 
-def model_key(voice_id, lang):
-    return "latam" if lang == "es" else "mtl"
+def model_key(accent, lang):
+    return "latam" if lang == "es" and accent!="general" else "mtl"
 
 def load_shared(device):
     cpu = torch.device("cpu")
@@ -156,7 +156,7 @@ def styled_ref(ref, expr):
 
 state["device"] = "mps" if torch.backends.mps.is_available() else "cpu"
 
-def render(text, lang, expr, reference=None):
+def render(text, lang, expr, reference=None, accent='latino'):
     import soundfile as sf
     if lang not in ("es", "pt", "en") or expr not in EXPR or not isinstance(text,str) or not 0 < len(text) <= 1200:
         raise ValueError("Solicitud de lectura inválida")
@@ -169,15 +169,16 @@ def render(text, lang, expr, reference=None):
         with wave.open(io.BytesIO(reference)) as wav:
             if (wav.getnchannels(),wav.getsampwidth(),wav.getframerate())!=(1,2,24000) or not 0<wav.getnframes()<=180*24000:
                 raise ValueError("Audio inválido")
-        path=Path(tmp)/"voice.wav"
-        path.write_bytes(reference)
-        key=(hashlib.sha256(reference).digest(),lang,expr)
-        ref=str(styled_ref(path,expr))
-        model=model_for(model_key(None,lang))
+        variant=model_key(accent,lang)
+        key=(hashlib.sha256(reference).digest(),variant,expr)
+        model=model_for(variant)
         params=EXPR[expr]
         if key not in conds_cache:
-            model.prepare_conditionals(ref,exaggeration=params["exaggeration"])
-            conds_cache.clear()
+            path=Path(tmp)/"voice.wav"
+            path.write_bytes(reference)
+            model.prepare_conditionals(str(styled_ref(path,expr)),exaggeration=params["exaggeration"])
+            if len(conds_cache)>=4:
+                del conds_cache[next(iter(conds_cache))]
             conds_cache[key]=model.conds
         model.conds=conds_cache[key]
         clips=[]
@@ -187,6 +188,7 @@ def render(text, lang, expr, reference=None):
             if part:
                 audio=model.generate(part, language_id=lang, **params)
                 clips.append((audio.squeeze(0).detach().cpu().numpy().clip(-1,1)*32767).astype("<i2").tobytes())
+        conds_cache[key]=model.conds
         buf=io.BytesIO()
         with wave.open(buf,"wb") as w:
             w.setnchannels(1)
