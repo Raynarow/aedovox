@@ -30,11 +30,13 @@ Todo pasa en tu dispositivo: el archivo no sale de tu navegador y la voz se gene
 
 [Beta 1](https://github.com/Raynarow/aedovox/tree/web-beta-1) → [Beta 2](https://github.com/Raynarow/aedovox/releases/tag/web-beta-2)
 
-[Usar la web](https://aedovox.com/) · [Descargar Desktop alpha](https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1) · [Instalación y requisitos](desktop/README.md)
+[Usar la web](https://aedovox.com/) · [Descargar Desktop Alpha 1](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1) · [Instalación y requisitos](desktop/README.md)
 
 La Beta 2 incorpora Aeda en tres idiomas, Daniela de Argentina, narradores por personaje, repaso con tarjetas y exportación de notas. Podés guardar capítulos con seguimiento de lectura, exportar WAV o MP3, cifrar una copia y llevar el progreso de varios libros con QR.
 
-La app de escritorio para macOS con Apple Silicon, Windows x64 y Linux x86_64 usa Chatterbox como primera opción y Pocket como alternativa. Es una alpha distribuida por separado y requiere Python. Leé los requisitos antes de descargarla.
+Chatterbox es opcional en la web. La descarga de 1,56 GB desde Hugging Face sirve para Aeda y las voces personales. La síntesis local puede llevar minutos por frase.
+
+La app de escritorio para macOS con Apple Silicon, Windows x64 y Linux x86_64 usa Chatterbox como primera opción y Pocket como alternativa. Permite escuchar desde el celular con Tailscale y PIN. Es una alpha distribuida por separado y requiere Python. Leé los requisitos antes de descargarla.
 
 ## Qué hace
 
@@ -178,7 +180,9 @@ Código bajo [AGPL-3.0](LICENSE): podés usarlo, estudiarlo, modificarlo y compa
 ### Why it exists
 Your lecture notes, the book you bought, the paper someone sent you: they're yours. Yet listening to them with a voice that doesn't sound robotic usually means paying a subscription, creating an account, or uploading the file to someone else's server. **Aedovox started to fix that:** anyone should be able to listen to the files they own, with natural voices, without paying and without handing over their data. Everything runs on your device.
 
-[Desktop alpha for macOS, Windows and Linux](https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1) uses Chatterbox by default and offers Pocket as an alternative. It requires Python and a separate model download.
+An optional 1.56 GB Chatterbox download from Hugging Face supports Aeda and personal voices in the browser. Local synthesis may take minutes per sentence.
+
+[Desktop Alpha 1 for macOS, Windows and Linux](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1) uses Chatterbox by default and offers Pocket as an alternative. It requires Python and a separate model download.
 
 ### Features
 - **Reads PDF, EPUB, MOBI, Word (.docx), LibreOffice (.odt), RTF, web pages (.html), FB2, Markdown, TXT and photos of pages** in **English, Spanish and Portuguese**, with automatic language detection; Brazilian Portuguese has its own natural voices (Dora, Alex and Santa).

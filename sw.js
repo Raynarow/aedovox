@@ -1,4 +1,4 @@
-const BUILD="f4120f10e008";
+const BUILD="bd9e5c45b081";
 const shell='av-base-'+BUILD;
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const r=await fetch('/packs.json',{cache:'reload'}),manifest=await r.clone().json();

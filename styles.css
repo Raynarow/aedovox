@@ -438,7 +438,7 @@ mark.hit { background: var(--hl); color: inherit; border-radius: 2px; }
 .shelf-pick .muted { font-size: 12px; }
 
 /* ---------- Versión web: lo que necesita la app de Mac no se muestra ---------- */
-.web .mac-only, .web #my-voices-btn, .web #dlm-btn, .web #phone-btn, .web .accent-select, 
+.web .mac-only, .web #my-voices-btn, .web #dlm-btn, .web:not(.av-desktop) #phone-btn, .web .accent-select, 
 .web #sel-dl, .web #sel-undl, .web #reader-voices-sep, .web #expr { display: none !important; }
 html:not(.web) .web-only { display: none !important; }
 .backup-state { font-size: 13px; color: var(--muted); margin: 4px 0 14px; }

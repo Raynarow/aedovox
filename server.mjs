@@ -5,13 +5,14 @@ import {fileURLToPath} from 'node:url';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const port=Number(process.argv[2]||8792);
 const type={js:'text/javascript',mjs:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',png:'image/png',jpg:'image/jpeg',json:'application/json',webmanifest:'application/manifest+json',wasm:'application/wasm',flac:'audio/flac',wav:'audio/wav',epub:'application/epub+zip',txt:'text/plain'};
-const list=readdirSync('.').filter(p=>/\.(css|js|html|webmanifest|svg|png|wav|wasm|txt)$/.test(p)&&!['sw.js','revisar.html'].includes(p));
+const list=readdirSync('.').filter(p=>/\.(css|js|html|webmanifest|svg|png|wav|wasm|txt)$/.test(p)&&!p.endsWith('.wav')&&!['sw.js','revisar.html'].includes(p));
 for(const d of ['src','img','vendor','modelo','voces','voz','clasicos'])for(const f of readdirSync(d,{recursive:true})){
  const p=d+'/'+f;
  if(!f.startsWith('.')&&statSync(p).isFile())list.push(p);
 }
-const files=list.map(p=>({url:'/'+p,size:statSync(p).size,pack:p.startsWith('voces/aeda/')?'previews':p.startsWith('modelo/piper/')&&!p.endsWith('.txt')?'ar':p.startsWith('modelo/pocket/')?(p.includes('/en/')?'en':p.includes('/pt/')?'pt':'es'):p.startsWith('voces/')||p.includes('kokoro-v1')?'ko':p.startsWith('vendor/ocr/')?'ocr':p.startsWith('clasicos/')&&p.endsWith('.epub')?'books':'base'}));
+const files=list.map(p=>({url:'/'+p,size:statSync(p).size,pack:p.startsWith('voces/aeda/')?'base':p.startsWith('modelo/piper/')&&!p.endsWith('.txt')?'ar':p.startsWith('modelo/pocket/')?(p.includes('/en/')?'en':p.includes('/pt/')?'pt':'es'):p.startsWith('voces/')||p.includes('kokoro-v1')?'ko':p.startsWith('vendor/ocr/')?'ocr':p.startsWith('clasicos/')&&p.endsWith('.epub')?'books':'base'}));
 const hash=createHash('sha256').update(readFileSync('_pruebas/offline.js'));
+for(const file of files)if(["es","en","pt","ar","ko"].includes(file.pack))file.sha256=createHash("sha256").update(readFileSync(file.url.slice(1))).digest("hex");
 for(const file of files.sort((a,b)=>a.url<b.url?-1:1))hash.update(file.url).update(readFileSync(file.url.slice(1)));
 const version=hash.digest('hex').slice(0,12);
 writeFileSync('packs.json',JSON.stringify({version,files}));

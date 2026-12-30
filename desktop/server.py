@@ -50,7 +50,15 @@ class Speech:
                 p.kill()
                 p.wait()
 
-class Handler(BaseHTTPRequestHandler):
+from phone import Mobile, Phone
+
+class Handler(Mobile,BaseHTTPRequestHandler):
+    def remote_request(self):
+        return (self.headers.get("Host")!=self.server.host or
+                "Tailscale-User-Login" in self.headers or "X-Forwarded-For" in self.headers)
+
+    do_PATCH=do_PUT=do_DELETE=Mobile.mobile
+
     def log_message(self,*args):
         pass
 
@@ -67,6 +75,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
+        if self.remote_request():return self.mobile()
         name = urlsplit(self.path).path
         if name == "/":
             name = "/index.html"
@@ -83,13 +92,24 @@ class Handler(BaseHTTPRequestHandler):
             shutil.copyfileobj(f,self.wfile)
 
     def do_POST(self):
-        if (self.path != "/desktop/tts" or self.headers.get("Host")!=self.server.host
+        if self.remote_request():return self.mobile()
+        if (self.headers.get("Host")!=self.server.host
                 or self.headers.get("Origin")!="http://"+self.server.host
                 or self.headers.get("X-Aedovox")!="desktop"
                 or self.headers.get_content_type()!="application/json"):
             return self.send_error(403)
         try:
             length = int(self.headers.get("Content-Length",0))
+            if self.path.startswith("/desktop/phone/"):
+                action=self.path.split("/")[-1]
+                if not 0<length<=(100_000_000 if action=="reply" else 1024):return self.send_error(413)
+                request=json.loads(self.rfile.read(length))
+                try:
+                    response=self.server.phone.local(action,request)
+                    return self.send_json(response,400 if 'error' in response else 200)
+                except (OSError,subprocess.SubprocessError):
+                    return self.send_json(dict(ok=False,message='No se pudo conectar con Tailscale.'),503)
+            if self.path!="/desktop/tts":return self.send_error(404)
             if not 0 < length <= 12_000_000:
                 return self.send_error(413)
             data=json.loads(self.rfile.read(length))
@@ -106,9 +126,10 @@ class Handler(BaseHTTPRequestHandler):
         except (RuntimeError,ValueError,OSError):
             self.send_error(503)
 
-def serve(port=8877):
+def serve(port=8877,folder=None):
     server=ThreadingHTTPServer(("127.0.0.1",port), Handler)
     server.host="127.0.0.1:"+str(server.server_port)
+    server.phone=Phone(server.server_port,folder)
     server.speech=Speech()
     threading.Thread(target=server.serve_forever,daemon=True).start()
     return server

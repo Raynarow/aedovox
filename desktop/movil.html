@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Aedovox">
+<meta name="theme-color" content="#16150f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icono-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/movil.css">
+<link rel="stylesheet" href="/tdah.css">
+<title>Aedovox</title>
+</head>
+<body>
+<main id="home">
+  <header class="top">
+    <h1 class="brand"><svg class="brand-logo" viewBox="-6 -6 1320 272" role="img" aria-label="Aedovox" xmlns="http://www.w3.org/2000/svg"><path fill="var(--brand, #E08A5B)" fill-rule="evenodd" d="M2 231L104 39Q123 0 168 0Q212 0 232 40L333 231Q346 260 319 260H279Q254 260 245 240L175 98Q168 85 161 98L91 240Q82 260 57 260H17Q-10 260 2 231Z"/><path fill="currentColor" fill-rule="evenodd" d="M366 215L431 51H477L543 215H500L487 180H420L407 215Z M432 149H475L454 92Z M658 166H574C580 193 614 195 627 175L655 187C628 240 536 222 536 156C536 71 669 70 658 166Z M574 142H622C618 115 579 115 574 142Z M757 45H794V215H759V202C728 236 665 215 665 156C665 96 727 77 757 106Z M757 156C757 116 703 116 703 156C703 196 757 196 757 156Z M931 96H969L994 174L1019 96H1056L1014 215H974Z M1177 96H1218L1239 131L1263 96H1307L1264 156L1307 215H1263L1239 181L1218 215H1177L1214 156ZM803 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M840 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z M1053 156a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z M1090 156a28 28 0 1 0 56 0a28 28 0 1 0 -56 0Z "/><path fill="currentColor" d="M139 162Q139 147 153 154L202 182Q215 190 202 199L153 228Q139 235 139 220Z"/></svg></h1>
+    <span id="net" class="net" hidden>Sin conexión</span>
+  </header>
+
+  <!-- Lo que suena mientras recorrés la biblioteca -->
+  <div id="np" class="np" hidden>
+    <button id="np-open" class="np-info" aria-label="Volver al libro">
+      <span class="np-eyebrow">Escuchando</span>
+      <b id="np-title"></b>
+      <span id="np-line"></span>
+    </button>
+    <button id="np-play" class="np-btn play-sm" aria-label="Pausar">❚❚</button>
+    <button id="np-close" class="np-btn" aria-label="Dejar de escuchar y cerrar el libro">✕</button>
+  </div>
+
+  <section id="hero" hidden></section>
+
+  <section id="trips-sec" hidden>
+    <h2>Para el viaje <small>sin conexión</small></h2>
+    <div id="trips"></div>
+  </section>
+
+  <section id="lib-sec">
+    <div id="views" class="views" role="group" aria-label="Cómo ver la biblioteca">
+      <button data-view="all" aria-pressed="true">▦ Biblioteca</button>
+      <button data-view="shelves" aria-pressed="false">☰ Estanterías</button>
+      <button data-view="listening" aria-pressed="false">▶ Escuchando</button>
+    </div>
+    <input id="search" type="search" placeholder="Buscar un libro" autocomplete="off">
+    <div id="books"></div>
+    <p id="lib-empty" class="muted" hidden>Agregá libros desde Aedovox en el equipo y aparecen acá.</p>
+  </section>
+  <p class="foot muted">Tu Mac genera la voz y te la manda por tu red privada.</p>
+</main>
+
+<section id="player" hidden>
+  <header class="p-top">
+    <button id="p-close" class="ic" aria-label="Volver a la biblioteca">⌄</button>
+    <div class="p-title"><b id="p-book"></b><span id="p-chapter" class="muted"></span></div>
+    <span class="ic-space"></span>
+  </header>
+
+  <div id="p-text" class="p-text" aria-live="polite">
+    <p id="t-prev" class="dim"></p>
+    <p id="t-now"></p>
+    <p id="t-next" class="dim"></p>
+  </div>
+  <div id="p-page" class="p-page" hidden></div>
+
+  <div class="p-progress">
+    <div class="bar"><i id="p-bar"></i></div>
+    <div class="p-info"><span id="p-where"></span><span id="p-status"></span></div>
+  </div>
+
+  <div class="p-controls">
+    <button id="b-prev" class="ic" aria-label="Frase anterior">⏮</button>
+    <button id="b-back" class="ic" aria-label="Atrás 15 segundos">↺<small>15</small></button>
+    <button id="b-play" class="play" aria-label="Reproducir">▶</button>
+    <button id="b-fwd" class="ic" aria-label="Adelante 15 segundos">↻<small>15</small></button>
+    <button id="b-next" class="ic" aria-label="Frase siguiente">⏭</button>
+  </div>
+
+  <div class="p-tools">
+    <button id="b-rate">1×<small>velocidad</small></button>
+    <button id="b-toc">☰<small>índice</small></button>
+    <button id="b-sleep">☾<small id="sleep-left">dormir</small></button>
+    <button id="b-voice">◉<small>voz</small></button>
+    <button id="b-trip">✈<small>viaje</small></button>
+  </div>
+  <div class="p-tools p-tools2">
+    <button id="b-view" aria-pressed="false" aria-label="Ver la página entera (texto corrido)">▤<small>página</small></button>
+    <button id="b-mark" aria-pressed="false">✎<small>subrayar</small></button>
+    <button id="b-bookmark" aria-pressed="false">🔖<small>marcar</small></button>
+    <button id="b-notes">☷<small>notas</small></button>
+    <button id="b-tdah" aria-label="Modo TDAH: texto palabra por palabra con fondo animado o minijuegos">◎<small>TDAH</small></button>
+  </div>
+</section>
+
+<dialog id="sheet" class="sheet">
+  <header><b id="sheet-title"></b><button id="sheet-close" class="ic" aria-label="Cerrar">✕</button></header>
+  <div id="sheet-body"></div>
+</dialog>
+
+<audio id="audio" preload="auto" playsinline></audio>
+<div id="toast" class="toast" hidden></div>
+<script src="/tdah.js"></script>
+<script type="module" src="/movil.js"></script>
+</body>
+</html>

@@ -7,8 +7,9 @@
 
   /* ---------- Almacenamiento (IndexedDB) ---------- */
   const desktop=window.AV_DESKTOP===true;
+  if(desktop)document.documentElement.classList.add('av-desktop');
   const DB_NAME = desktop?'aedovox-desktop-alpha':'voz-alta-web';
-  const personalEngine=()=>desktop&&localStorage.getItem('av-personal-engine')!=='pocket'?'chatterbox':'pocket';
+  const personalEngine=()=>(localStorage.getItem('av-personal-engine')||(desktop?'chatterbox':'pocket'))==='chatterbox'?'chatterbox':'pocket';
   const STORES = ['books', 'texts', 'notes', 'files', 'shelves', 'kv', 'voices', 'embs'];
   let dbp = null;
   const open = () => (dbp ??= new Promise((resolve, reject) => {
@@ -461,10 +462,26 @@
     VOZ.speed.chatterbox=VOZ.lastAudio/VOZ.lastSecs;
     return new Response(data,{headers:{'Content-Type':'audio/wav'}});
   }
+  async function webChatterbox(req){
+    const {generate}=await import('./src/chatterbox.js');
+    const id=req.voice.startsWith('c:')?req.voice.slice(2):null;
+    const meta=id?await get('voices',id):null;
+    if(id&&!meta)throw Error('Falta la voz elegida.');
+    const lang=meta&&!meta.langs.includes(req.lang)?meta.langs[0]:req.lang;
+    const r=await generate([req.voice,lang,meta?.updated].join('|'),req,async()=>{
+      if(id)return refAudio(await get('files','voz-'+id+'-'+lang));
+      const res=await realFetch('/voces/aeda/aeda-'+lang+'.flac');
+      const ctx=new OfflineAudioContext(1,1,24000);
+      return (await ctx.decodeAudioData(await res.arrayBuffer())).getChannelData(0);
+    });
+    measure('chatterbox',r);
+    VOZ.backend='Chatterbox';
+    return new Response(wav(trim(r.audio,r.sr).x,r.sr),{headers:{'Content-Type':'audio/wav'}});
+  }
   VOZ.personalEngine=personalEngine;
   async function tts(req) {
-    if(desktop&&(req.voice==='cb:aeda'||(req.voice?.startsWith('c:')&&personalEngine()==='chatterbox')))
-      return inLane('chatterbox',req,()=>desktopTTS(req));
+    if((req.voice==='cb:aeda'||(req.voice?.startsWith('c:')&&personalEngine()==='chatterbox')))
+      return inLane('chatterbox',req,()=>desktop?desktopTTS(req):webChatterbox(req));
     if(req.voice?.startsWith('pi:'))return inLane('piper',req,()=>piperTTS(req));
     if (req.voice?.startsWith('pk:') || req.voice?.startsWith('c:')) return inLane('pocket', req, () => pocketTTS(req));
     return inLane('kokoro', req, () => kokoroTTS(req));
@@ -679,7 +696,7 @@
   // En el iPhone, Safari deja la página abierta en memoria días enteros y, si la cierra, la restaura con la copia vieja
   // sin preguntarle al servidor: un arreglo publicado no llegaba nunca. Al abrir y al volver a la pestaña se compara con
   // version.txt y, si hay una más nueva, se recarga sola. Nunca corta una lectura ni algo a medio hacer (VOZ_APP.idle).
-  const VERSION = '2026-12-30 10:58'; // la pone _pruebas/sellar-version.py
+  const VERSION = '2026-12-30 11:26'; // la pone _pruebas/sellar-version.py
   VOZ.version = VERSION;
   let checking = false;
   async function update(wait = 0) {
@@ -705,6 +722,46 @@
     for (const el of document.querySelectorAll('.js-version')) el.textContent = VERSION;
   });
 
+  // El teléfono usa esta misma biblioteca. Solo la ventana local atiende la cola.
+  function phone(action,data={}){
+    return realFetch('/desktop/phone/'+action,{method:'POST',headers:{'X-Aedovox':'desktop','Content-Type':'application/json'},body:JSON.stringify(data)});
+  }
+  async function answerPhone(job){
+    const {id,path,method,body}=job;
+    let value;
+    try{
+      if(path==='position'){
+        const b=await get('books',body.id);
+        if(!b)throw Error();
+        const counts=b.counts||[],page=Math.max(0,body.page),s=Math.max(0,body.s);
+        const progress=Math.min(1,(counts.slice(0,page).reduce((x,y)=>x+y,0)+s)/(b.total||counts.reduce((x,y)=>x+y,0)||1));
+        await library('PATCH','books',body.id,JSON.stringify({pos:{page,s},progress,lastOpenedAt:Date.now(),playedAt:b.playedAt||Date.now()}));
+        value={ok:true};
+      }else{
+        const r=await window.fetch(path,{method,body:method==='GET'?undefined:JSON.stringify(body)});
+        if(!r.ok)throw Error();
+        if(path==='/api/tts'){
+          const bytes=new Uint8Array(await r.arrayBuffer());
+          let raw='';
+          for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+          value=btoa(raw);
+        }else value=await r.json();
+      }
+      if(path==='position'||method==='PATCH'||method==='PUT')window.dispatchEvent(new Event('phone-update'));
+      await phone('reply',{id,value});
+    }catch{await phone('reply',{id,error:true})}
+  }
+  async function pollPhone(){
+    let delay=0;
+    try{
+      const job=await (await phone('poll')).json();
+      if(job.off)delay=3000;
+      if(job.id)answerPhone(job).catch(()=>{});
+    }catch{delay=5000}
+    setTimeout(pollPhone,delay);
+  }
+  if(desktop)setTimeout(pollPhone,500);
+
   /* ---------- Pedidos a /api/… ---------- */
   window.fetch = async (input, init = {}) => {
     const url = new URL(typeof input === 'string' ? input : input.url, location.href);
@@ -712,13 +769,14 @@
     const method = (init.method || 'GET').toUpperCase();
     const path = url.pathname.slice(5);
     try {
+      if(desktop&&path.startsWith('acceso/'))return phone(path.slice(7),init.body?await bodyJSON(init.body):{});
       const m = path.match(/^library\/([a-z]+)(?:\/([A-Za-z0-9-]+))?$/);
       if (m) return await library(method, m[1], m[2], init.body, init.headers?.['Content-Type']);
       if (path === 'voices') {
         return json({
           engine: 'kokoro', voices: [
-          ...(desktop?['es','en','pt'].map(lang=>({id:'cb:aeda',lang,name:'Aeda · Chatterbox',engine:'chatterbox',group:'Chatterbox'})):[]),
-          ...POCKET_VOICES.map(v=>desktop&&v.id==='pk:aeda'?{...v,name:'Aeda · Pocket'}:v),
+          ...['es','en','pt'].map(lang=>({id:'cb:aeda',lang,name:'Aeda · Chatterbox'+(desktop?'':' · 1.56 GB'),engine:'chatterbox',group:'Chatterbox'})),
+          ...POCKET_VOICES.map(v=>v.id==='pk:aeda'?{...v,name:'Aeda · Pocket'}:v),
           {id:'pi:ar',name:'Daniela · Argentina',lang:'es',engine:'piper',group:'Latinoamérica (Piper)'},
           ...KOKORO_VOICES], my_voices: await myVoices(),
           clone: { available: true, ready: true, error: null, status: 'Tus voces y sus grabaciones se guardan solo en este navegador: no se suben a ningún lado.' },

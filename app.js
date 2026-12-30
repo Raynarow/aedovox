@@ -8,7 +8,7 @@ import {install} from './src/studio.js';
 const blood=await loadBlood();
 window.avBlood=blood;
 const localSpeech=window.speechSynthesis;
-const studio=install({blood,context:()=>({R,settings,db,renderLibrary,tts,fetchTTS,ttsMarks,ttsKey,neuralSpeed,voiceOptions,pickVoice,saveSettings,saveBookPrefs,rangeTexts,chapterAt,notesMarkdown,play,stop,jumpTo,startReview,toast,restartIfPlaying,fillVoiceSelect,clearTTS})});
+const studio=install({blood,context:()=>({allowChatterbox,R,settings,db,renderLibrary,tts,fetchTTS,ttsMarks,ttsKey,neuralSpeed,voiceOptions,pickVoice,saveSettings,saveBookPrefs,rangeTexts,chapterAt,notesMarkdown,play,stop,jumpTo,startReview,toast,restartIfPlaying,fillVoiceSelect,clearTTS})});
 window.avReading=()=>!!R.book;
 function tts(text,voice,lang){ return fetchTTS(text,voice,1,lang); }
 import { parseEpub, parseMobi, parseMarkdown, parseText, decodeText, parseDocx, parseOdt, parseHtmlFile, parseRtf, parseFb2 } from './formatos.js';
@@ -3676,15 +3676,35 @@ async function saveVoiceNow() {
   }
 }
 
-if(window.AV_DESKTOP){
-  document.title='Aedovox · Desktop 2.0 alpha';
+async function allowChatterbox(){
+ if(window.AV_DESKTOP)return true;
+ try{
+  const cb=await import('./src/chatterbox.js');
+  let last=-1;
+  return await cb.request(s=>{if(s!==last){toast(s,3000);last=s}});
+ }catch(e){toast(e.message,7000);return false}
+}
+{
+  if(!window.AV_DESKTOP)$('#personal-engine option[value="chatterbox"]').textContent+=' · 1.56 GB';
   $('#personal-engine').value=window.VOZ_WEB.personalEngine();
   $('#personal-engine').onchange=async e=>{
+    const next=e.target.value;
+    if(next==='chatterbox'&&!await allowChatterbox()){e.target.value=window.VOZ_WEB.personalEngine();return}
     if(R.playing)stop();
-    localStorage.setItem('av-personal-engine',e.target.value);
+    localStorage.setItem('av-personal-engine',next);
     clearTTS();
     await loadVoices();
   };
+  window.addEventListener('cb-removed',()=>{
+    localStorage.setItem('av-personal-engine','pocket');
+    $('#personal-engine').value='pocket';
+    for(const l of ['es','en','pt'])if(settings.voices[l]==='k:cb:aeda')settings.voices[l]='k:pk:aeda';
+    saveSettings();clearTTS();loadVoices();
+  });
+}
+if(window.AV_DESKTOP){
+  document.title='Aedovox · Alpha 1';
+  document.querySelector('.foot-code small').textContent='Alpha 1';
   for(const b of document.querySelectorAll('[data-desktop]'))b.hidden=false;
   $('#av-hq').textContent='Pocket';
   $('#av-natural').textContent='Kokoro';
@@ -3893,7 +3913,7 @@ async function renderPhone() {
     : `Conectada como ${st.owner || 'tu cuenta'}. Solo esa cuenta va a poder entrar.`;
   mark('#ph-pin', st.pin);
   $('#ph-pin-text').textContent = st.pin ? 'PIN guardado. Podés cambiarlo (los teléfonos van a tener que escribirlo de nuevo).' : 'Lo vas a escribir una vez en cada teléfono.';
-  const on = st.serving && st.port === Number(location.port || 80);
+  const on = st.serving;
   mark('#ph-on', on);
   $('#ph-activate').disabled = !st.running || !st.pin;
   $('#ph-activate').hidden = on;
@@ -3901,7 +3921,9 @@ async function renderPhone() {
   $('#ph-on-text').textContent = on ? 'Activo.' : PHONE.link
     ? 'Falta un paso en tu cuenta de Tailscale: activar las direcciones seguras (HTTPS). Abrí la página, tocá el botón para activarlo y volvé a tocar Activar.'
     : !st.pin ? 'Primero elegí el PIN.' : 'Publica Aedovox solo dentro de tu red privada.';
-  $('#ph-ready').hidden = !on;
+  $('#ph-ready').hidden = !st.enabled;
+  for(const el of document.querySelectorAll('#ph-ready > p'))el.hidden=!on;
+  if(!on&&st.enabled)$('#ph-on-text').textContent='Acceso interrumpido. Revisá Tailscale o desactivá el acceso.';
   $('#ph-url').textContent = st.url || '';
 }
 $('#phone-btn').onclick = () => { $('#phone-dlg').showModal(); renderPhone(); };
@@ -3923,13 +3945,16 @@ $('#ph-activate').onclick = async () => {
   if (!d.ok && !d.link) toast(`Tailscale: ${d.message || 'no respondió'}`, 8000);
   renderPhone();
 };
-$('#ph-link').onclick = () => fetch('/api/acceso/abrir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: PHONE.link }) });
+$('#ph-link').onclick = () => {
+  if(PHONE.link?.startsWith('https://login.tailscale.com/'))location.href=PHONE.link;
+};
+window.addEventListener('phone-update',()=>{if(!R.book)renderLibrary();else refreshNotes()});
 $('#ph-copy').onclick = async () => toast(await copyText($('#ph-url').textContent) ? 'Dirección copiada.' : 'No pude copiar.');
 $('#phone-dlg [data-close]').onclick = () => $('#phone-dlg').close();
 $('#ph-off').onclick = async () => {
-  await fetch('/api/acceso/activar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) });
+  const off=await (await fetch('/api/acceso/activar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: false }) })).json();
   PHONE.link = null;
-  toast('Acceso desde el celular desactivado.');
+  toast(off.ok?'Acceso desde el celular desactivado.':'Acceso bloqueado. Revisá Tailscale Serve.');
   renderPhone();
 };
 $('#pron-dlg [data-close]').onclick = () => $('#pron-dlg').close();
@@ -4181,8 +4206,14 @@ $('#lang').onchange = (e) => {
   fillVoiceSelect();
   if (R.playing) restartIfPlaying(); else prepareAhead();
 };
-$('#voice').onchange = (e) => {
-  settings.voices[R.lang] = e.target.value;
+$('#voice').onchange = async (e) => {
+  const next=e.target.value,book=R.book,lang=R.lang;
+  if(next==='k:cb:aeda'||(next.startsWith('c:')&&window.VOZ_WEB.personalEngine()==='chatterbox')){
+    fillVoiceSelect();
+    if(!await allowChatterbox()||R.book!==book||R.lang!==lang)return;
+    e.target.value=next;
+  }
+  settings.voices[R.lang] = next;
   saveSettings();
   saveBookPrefs();
   if (pickVoice(R.lang)?.engine === 'clone') warmClone(); else cancelPrep();

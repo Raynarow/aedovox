@@ -56,7 +56,7 @@ def setup():
     if (PYTHON.is_file() and stamp.exists() and stamp.read_text()==version and
         all((MODELS/f).is_file() and (MODELS/f).stat().st_size==v[0] for f,v in manifest.items())):
         return
-    print("Aedovox Desktop 2.0 alpha 1 · instalación por usuario")
+    print("Aedovox Desktop Alpha 1 · instalación por usuario")
     print("Se descargarán las dependencias desde PyPI, PyTorch y GitHub y 5,35 GB de modelos desde Hugging Face.")
     print("Carpeta de instalación",HOME)
     if input("¿Continuar? [s/N] ").strip().lower() not in ("s","si","sí","y","yes"):

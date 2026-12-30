@@ -16,3 +16,4 @@ pyyaml
 numpy>=1.26,<2; python_version < "3.13"
 numpy>=2; python_version >= "3.13"
 mlx==0.32.5; sys_platform == "darwin" and platform_machine == "arm64"
+imageio-ffmpeg==0.6.0

@@ -8,7 +8,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"dist"
 LAUNCHERS={"macOS-arm64":"Abrir Aedovox.command","Windows-x64":"Abrir Aedovox.cmd","Linux-x86_64":"aedovox.sh"}
-SOURCES="README.md engine.py main.py models.json requirements.txt server.py speech.txt start.py t3_mlx.py worker.py".split()
+SOURCES="README.md phone.py celular.py marcas.py calor.py movil.html movil.js movil.css mobile-sw.js engine.py main.py models.json requirements.txt server.py speech.txt start.py t3_mlx.py worker.py".split()
 
 def files():
     manifest=json.loads((ROOT/"packs.json").read_text())
@@ -29,7 +29,7 @@ def build(platform):
         name="Aedovox-Web-Beta-2"
     else:
         paths.update("desktop/"+p for p in SOURCES+[LAUNCHERS[platform]])
-        name="Aedovox-Desktop-2.0.0-alpha.1-"+platform
+        name="Aedovox-Desktop-Alpha-1-"+platform
     archive=OUT/(name+".zip")
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
         for path in sorted(paths):

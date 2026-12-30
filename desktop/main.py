@@ -63,7 +63,7 @@ if __name__=='__main__':
     page.permissionRequested.connect(permission)
     page.newWindowRequested.connect(external)
     view.setPage(page)
-    view.setWindowTitle('Aedovox Desktop 2.0 · alpha 1')
+    view.setWindowTitle('Aedovox Desktop Alpha 1')
     view.resize(1180,820)
     view.load(QUrl('http://'+server.host+'/'))
     view.show()

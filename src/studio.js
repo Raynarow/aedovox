@@ -13,49 +13,18 @@ export function install({blood,context}){
  on('qr',async()=>{try{const {openQR}=await import('./qr.js');await openQR(context())}catch(e){alert(e.message)}});
  const sample=id('sample'),panel=id('tools'),device=id('device'),reader=document.getElementById('reader');
  const sampleCopy=showSample(sample,id('demo'));
- const lang=['es','pt','en'].includes(document.documentElement.lang)?document.documentElement.lang:'es';
- const copy={
-  es:['MISMO TEXTO · DOS MOTORES','A se preparó en la app. B es la voz del lector web.'],
-  en:['SAME TEXT · TWO ENGINES','A was prepared in the app. B is the web reader voice.'],
-  pt:['MESMO TEXTO · DOIS MOTORES','A foi preparada no aplicativo. B é a voz do leitor web.']
- }[lang];
- txt('compare-label',copy[0]);
- txt('compare-caption',copy[1]);
- const aeda=new Audio();
- aeda.preload='none';
- const options=[id('aeda-app'),id('aeda-web')];
- let selected=-1;
- function playing(){
-  options.forEach((button,i)=>{
-   const active=i===selected&&!aeda.paused;
-   button.setAttribute('aria-pressed',String(active));
-   button.querySelector('b').textContent=active?'Ⅱ':i?'B':'A';
-  });
- }
- options.forEach((button,i)=>button.onclick=async()=>{
-  if(selected===i&&!aeda.paused){aeda.pause();return}
-  const {stop,R}=context();if(R.playing)stop();
-  sample.pause();
-  if(selected!==i){
-   selected=i;
-   aeda.src='voces/aeda/aeda-'+(i?'pocket-':'')+lang+'.flac';
-  }
-  txt('compare-caption',copy[1]);
-  try{await aeda.play()}catch(e){if(e.name!=='AbortError')txt('compare-caption',sampleCopy.error)}
- });
- aeda.onplay=aeda.onpause=aeda.onended=playing;
  const bars=[...document.querySelectorAll('.av-wave i')];
  const history=[];
  let undo=false,exporting=null;
  on('demo',async()=>{
-  aeda.pause();
+  
   if(!sample.paused){sample.pause();return}
   const {stop,R}=context();if(R.playing)stop();
   try{await sample.play()}catch{txt('demo',sampleCopy.error)}
  });
  sample.ontimeupdate=()=>bars.forEach((b,i)=>b.classList.toggle('heard',i<bars.length*sample.currentTime/sample.duration));
  on('settings',async()=>{
-  const {settings}=context();device.showModal();
+  const {settings}=context();id('portable').open=false;device.showModal();
   txt('diagnostic','Blood · WebAssembly · '+blood.threads(true)+' hilos para Pocket · '+blood.threads(false)+' para Kokoro · '+(navigator.gpu?'WebGPU detectable':'CPU'));
   txt('stats',stat().toLocaleString('es')+' palabras en frases reproducidas en este navegador.');
   txt('backup-note',Date.now()-Number(localStorage.getItem('av-save')||0)>14*86400000?'Hace más de 14 días que no se inició una copia, o aún no guardaste ninguna.':'Última descarga de copia · '+new Date(+localStorage.getItem('av-save')).toLocaleDateString());
@@ -151,8 +120,10 @@ export function install({blood,context}){
   if(!R.book.temp)db.putNotes(R.book.id,R.notes).catch(e=>txt('cast',e.message));
   displayCast();restartIfPlaying();
  }
- on('assign',()=>{
+ on('assign',async()=>{
   const name=id('person').value.trim(),v=choices().find(v=>v.value===id('role').value);
+  const book=context().R.book;
+  if(v?.engine==='chatterbox'&&(!await context().allowChatterbox()||book!==context().R.book))return;
   if(v)applyCast([...cast().filter(r=>r.name!==name),{name,value:v.value,label:v.label}]);
   id('person').value='';
  });
@@ -276,7 +247,7 @@ export function install({blood,context}){
  }
  on('wav',()=>render(false));on('cancel',()=>exporting?.abort());
  panel.onclose=()=>{exporting?.abort();releaseTrack()};
- return {line,seek,remember,narrator,reset(){history.length=0;id('undo').disabled=true;sample.pause();aeda.pause();listen(false);txt('job','')},
+ return {line,seek,remember,narrator,reset(){history.length=0;id('undo').disabled=true;sample.pause();listen(false);txt('job','')},
  completed(t){
  localStorage.setItem('av-words',stat()+t.trim().split(/\s+/).length)}};
 }

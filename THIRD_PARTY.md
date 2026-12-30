@@ -54,3 +54,6 @@ Clonar una voz exige el permiso explícito de esa persona (términos de uso de K
 - [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 de Kazuhiko Arase, MIT. [jsQR](https://github.com/cozmo/jsQR) 1.4.0, Apache-2.0. [lamejs](https://www.npmjs.com/package/@breezystack/lamejs) 1.2.7, LGPL.
 - [Chatterbox](https://github.com/resemble-ai/chatterbox) y [Perth](https://github.com/resemble-ai/Perth) de Resemble AI. El instalador usa las revisiones fijadas en desktop/speech.txt y obtiene los pesos del [modelo multilingüe](https://huggingface.co/ResembleAI/chatterbox) y el [ajuste latinoamericano](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-es-mx-latam).
 - [Qt for Python](https://www.qt.io/qt-for-python) se instala desde PyPI. Otras dependencias opcionales de escritorio figuran en desktop/requirements.txt. Los pesos de Chatterbox y los paquetes de Python no se incluyen en los ZIP.
+
+- [Chatterbox Multilingual ONNX](https://huggingface.co/onnx-community/chatterbox-multilingual-ONNX) (MIT). Descarga opcional en el navegador con verificación SHA-256. Los pesos se obtienen de Hugging Face.
+- [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) proporciona [FFmpeg](https://ffmpeg.org/legal.html) para el audio móvil. La instalación de escritorio lo obtiene por pip. Los ZIP de Aedovox no contienen binarios de FFmpeg.

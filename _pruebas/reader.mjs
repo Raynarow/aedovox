@@ -5,9 +5,9 @@ import {cardsFor,tsv,ankiNotes,obsidianLink,anki} from '../src/notes.js';
 globalThis.window={VOZ_I18N:{t:s=>s}};
 for(const [lang,s] of Object.entries(samples)){
  const audio=fs.readFileSync(s.file);
- assert.equal(audio.toString('ascii',0,4),'RIFF');
- assert.equal(audio.readUInt32LE(40),audio.length-44);
- assert.equal(Math.round((audio.length-44)/audio.readUInt32LE(28)),s.seconds);
+ assert.equal(audio.toString('ascii',0,4),'fLaC');
+ assert.equal(s.voice,'pk:aeda');
+ assert.equal(s.file,'voces/aeda/aeda-pocket-'+lang+'.flac');
  const voices=[{id:'other',value:'k:other'},{id:s.voice,value:'k:'+s.voice}];
  for(const saved of ['', 's:robot','unknown'])assert.equal(initialVoice(lang,saved,voices,[]).id,s.voice);
  assert.equal(initialVoice(lang,'k:other',voices,[]).id,'other');

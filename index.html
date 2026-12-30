@@ -92,16 +92,8 @@
    <small>MUESTRA DE VOZ &nbsp; / &nbsp; ESPAÑOL</small>
    <blockquote>“Hay libros que nos acompañan toda la vida.”</blockquote>
    <div class="av-wave" aria-hidden="true"><i style="height:16px"></i><i style="height:23px"></i><i style="height:38px"></i><i style="height:51px"></i><i style="height:50px"></i><i style="height:37px"></i><i style="height:24px"></i><i style="height:18px"></i><i style="height:16px"></i><i style="height:16px"></i><i style="height:24px"></i><i style="height:38px"></i><i style="height:49px"></i><i style="height:47px"></i><i style="height:34px"></i><i style="height:23px"></i><i style="height:19px"></i><i style="height:17px"></i><i style="height:17px"></i><i style="height:24px"></i><i style="height:38px"></i><i style="height:48px"></i><i style="height:44px"></i><i style="height:32px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:17px"></i><i style="height:17px"></i><i style="height:25px"></i><i style="height:38px"></i><i style="height:46px"></i><i style="height:41px"></i><i style="height:30px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:18px"></i><i style="height:18px"></i><i style="height:25px"></i><i style="height:38px"></i><i style="height:44px"></i><i style="height:38px"></i><i style="height:28px"></i><i style="height:23px"></i><i style="height:21px"></i><i style="height:19px"></i><i style="height:18px"></i><i style="height:26px"></i><i style="height:37px"></i><i style="height:41px"></i><i style="height:35px"></i><i style="height:27px"></i><i style="height:24px"></i><i style="height:23px"></i><i style="height:20px"></i><i style="height:19px"></i><i style="height:26px"></i><i style="height:36px"></i><i style="height:39px"></i><i style="height:33px"></i><i style="height:26px"></i><i style="height:25px"></i><i style="height:24px"></i></div>
-   <div class="av-row"><button id="av-demo" class="btn">▶ Escuchar muestra</button><span>Eponine · 0:08</span></div>
-   <div class="av-compare">
-    <div class="av-row"><strong>Aeda</strong><small id="av-compare-label">MISMO TEXTO · DOS MOTORES</small></div>
-    <div class="av-ab">
-     <button type="button" id="av-aeda-app" aria-pressed="false"><b>A</b> Chatterbox</button>
-     <button type="button" id="av-aeda-web" aria-pressed="false"><b>B</b> Pocket</button>
-    </div>
-    <span id="av-compare-caption"></span>
-   </div>
-   <audio id="av-sample" preload="none" src="demo.wav"></audio>
+   <div class="av-row"><button id="av-demo" class="btn">▶ Escuchar muestra</button><span>Aeda · 0:08</span></div>
+   <audio id="av-sample" preload="none"></audio>
   </section></div>
   <ul class="hero-points">
             <li><b>Gratis y sin cuenta.</b> Entrás y usás.</li>
@@ -132,7 +124,6 @@
         <span>Tus archivos y tu progreso quedan solo en este navegador.</span>
         <span class="foot-lang"><button type="button" class="link" data-ui-lang="es">Español</button> · <button type="button" class="link" data-ui-lang="en">English</button> · <button type="button" class="link" data-ui-lang="pt">Português</button></span>
         <button id="restore-link" type="button" class="link">Restaurar una copia</button>
-        <a href="https://github.com/Raynarow/aedovox/releases/tag/desktop-v2.0.0-alpha.1" target="_blank" rel="noopener">Desktop · alpha</a>
         <span class="foot-code"><a class="js-code" href="#" hidden>Código</a><small>Beta 2</small></span>
       </nav>
     </footer>
@@ -440,9 +431,9 @@
       <h2 id="phone-dlg-title">Escuchar en el celular</h2>
       <button class="icon-btn small" type="button" data-close aria-label="Cerrar">✕</button>
     </div>
-    <p class="muted">Tu iPhone usa la Aedovox de esta Mac desde cualquier lugar, por tu red privada de Tailscale: la misma biblioteca, tus voces, y sigue donde quedaste. Nadie fuera de tu cuenta puede entrar.</p>
+    <p class="muted">Conectá el celular a tu red privada de Tailscale para acceder a tu biblioteca, tus voces y tu progreso.</p>
     <ol class="phone-steps">
-      <li id="ph-ts"><b>Tailscale en esta Mac</b><span id="ph-ts-text" class="muted"></span></li>
+      <li id="ph-ts"><b>Tailscale en este equipo</b><span id="ph-ts-text" class="muted"></span></li>
       <li id="ph-pin"><b>Un PIN para entrar desde el teléfono</b>
         <span class="muted" id="ph-pin-text">Lo vas a escribir una vez en cada teléfono.</span>
         <span class="pron-row"><input id="ph-pin-input" class="text-input" type="password" inputmode="numeric" maxlength="12" placeholder="4 a 12 números" autocomplete="new-password">
@@ -456,7 +447,7 @@
       <p><b>Listo.</b> En el iPhone, abrí esta dirección en Safari:</p>
       <p class="phone-url"><code id="ph-url"></code> <button id="ph-copy" class="btn small" type="button">Copiar</button></p>
       <p class="muted">Escribí tu PIN y después tocá <b>Compartir → Agregar a inicio</b>: queda como una app, con su ícono. (Con la misma cuenta de Apple, lo que copiás acá se puede pegar en el iPhone.)</p>
-      <p class="muted">Mientras el acceso esté activo, esta Mac no se duerme si está enchufada (la pantalla sí se apaga). Con la tapa cerrada se duerme y el teléfono solo tiene lo que llevaste para el viaje.</p>
+      <p class="muted">Dejá la aplicación abierta y el equipo encendido. Sin conexión podés escuchar lo que guardaste para el viaje.</p>
       <button id="ph-off" class="link" type="button">Desactivar el acceso</button>
     </div>
   </dialog>
@@ -468,7 +459,7 @@
       <button class="btn ghost" aria-label="Cerrar">✕</button>
     </form>
     <p id="clone-status" class="status"></p>
-    <label class="field" data-desktop hidden>Motor para mis voces
+    <label class="field">Motor para mis voces
       <select id="personal-engine"><option value="chatterbox">Chatterbox</option><option value="pocket">Pocket</option></select>
     </label>
     <ul id="my-voices" class="my-voices"></ul>
@@ -689,7 +680,16 @@
 <small>AEDOVOX</small><h2>Voces sin conexión</h2>
 <p id="av-diagnostic"></p><p id="av-usage"></p>
 <p>Descargá el lector y las voces que quieras usar. Los libros ya están en este navegador.</p>
-<div id="av-packs"></div><p id="av-progress" role="status"></p>
+<div id="av-packs"></div>
+<details id="av-portable" hidden>
+ <summary>Guardar o importar un motor</summary>
+ <p id="av-engine-help"></p>
+ <select id="av-engine"></select>
+ <button class="link" type="button" id="av-engine-save"></button>
+ <button class="link" type="button" id="av-engine-open"></button>
+ <input id="av-engine-file" type="file" hidden>
+</details>
+<p id="av-progress" role="status"></p>
 <h3>Importar PDF</h3>
 <label><input type="checkbox" id="av-clean"> Omitir márgenes repetidos, citas numéricas y enlaces largos</label>
 <label><input type="checkbox" id="av-cols"> Ordenar dos columnas simples (experimental)</label>
