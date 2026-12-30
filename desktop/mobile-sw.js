@@ -1,5 +1,5 @@
 // Guarda la app del celular para que abra sin conexión (y escuchar lo que llevaste para el viaje).
-const CACHE = 'aedovox-mobile-alpha1'; // al cambiar: el celular vuelve a bajar íconos y archivos
+const CACHE = 'aedovox-mobile-alpha1-views'; // al cambiar: el celular vuelve a bajar íconos y archivos
 const SHELL = ['/', '/movil.css', '/movil.js', '/tdah.css', '/tdah.js', '/icono-180.png', '/icono-512.png', '/favicon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

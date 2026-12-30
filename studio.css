@@ -146,7 +146,7 @@
  .web #m-now{font:500 clamp(24px,2.7vw,38px)/1.4 var(--serif);max-width:28em}
 }
 .web.av-desktop .accent-select.native-accent{display:inline-block!important}
-.av-desktop.web #expr{display:flex!important}
+.av-desktop.web #expr,.web #expr.supported{display:flex!important}
 .av-desktop #desktop-prep{text-align:center;margin:.35rem 0 0}
 
 #player-tip:not([hidden]){display:flex;flex-direction:column;gap:12px;bottom:auto;right:auto;width:min(368px,calc(100vw - 16px));max-height:calc(100dvh - 16px);padding:14px 16px;overflow:auto}
@@ -158,11 +158,31 @@
 #guide-body{margin:8px 0 0;line-height:1.5;font-size:15px}
 #player-tip .btn{min-height:36px;padding:6px 12px}
 #reader .guide-target{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
-#av-mode{min-width:6em}
+#reader .av-bar #av-mode{min-width:6em}
+.av-bar #av-mode span{display:none}
+.av-bar #av-mode small{font:inherit}
+#reader .m-tools #av-mode{color:var(--accent)}
+#reader .m-tools #av-mode small{color:inherit;font-weight:600}
+@media(max-width:360px){#reader .m-tools button{min-width:0;flex:1}}
 #m-now .spoken-word{text-decoration:underline solid var(--accent) .105em;text-underline-offset:.18em;text-decoration-skip-ink:auto}
 @media(max-width:640px){
  .web #reader.desktop-focus .m-text{overflow:auto;justify-content:flex-start}
  .web .m-text #m-prev{margin-top:auto}
  .web .m-text #m-next{margin-bottom:auto}
  .web .m-text p{flex-shrink:0;overflow-wrap:anywhere}
+}
+#player-tip{z-index:45}
+#reader:not([hidden]) ~ .dl-card[data-guide]{
+ max-height:calc(100dvh - var(--guide-edge) - 8px);overflow:auto;padding:10px 14px
+}
+#reader:not([hidden]) ~ .dl-card[data-guide=above]{top:auto;bottom:var(--guide-edge)}
+#reader:not([hidden]) ~ .dl-card[data-guide=below]{top:var(--guide-edge);bottom:auto}
+.dl-card[data-guide] .dl-text{display:none}
+.dl-card[data-guide] .dl-title{margin-bottom:8px}
+@media(max-width:640px){
+ #reader:not([hidden]) ~ .dl-card:not([data-guide]){
+  top:var(--reader-toolbar-end,calc(110px + env(safe-area-inset-top)));
+  max-height:34dvh;overflow:auto;padding:10px 14px
+ }
+ #reader:not([hidden]) ~ .dl-card[data-state=done] .dl-row{display:none}
 }

@@ -64,6 +64,8 @@
     <p id="t-now"></p>
     <p id="t-next" class="dim"></p>
   </div>
+  <div id="p-listen" hidden><strong></strong><button type="button" class="btn" id="p-toggle">▶ Reproducir</button></div>
+  <div id="trip-page" class="p-page" hidden></div>
   <div id="p-page" class="p-page" hidden></div>
 
   <div class="p-progress">
@@ -87,7 +89,7 @@
     <button id="b-trip">✈<small>viaje</small></button>
   </div>
   <div class="p-tools p-tools2">
-    <button id="b-view" aria-pressed="false" aria-label="Ver la página entera (texto corrido)">▤<small>página</small></button>
+    <button id="b-view" type="button"><span aria-hidden="true">⇄</span><small>Escucha</small></button>
     <button id="b-mark" aria-pressed="false">✎<small>subrayar</small></button>
     <button id="b-bookmark" aria-pressed="false">🔖<small>marcar</small></button>
     <button id="b-notes">☷<small>notas</small></button>

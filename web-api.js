@@ -287,7 +287,7 @@
 
   // Los motores dejan ~0,2 s de silencio en cada punta de la frase, que se suma a la pausa del lector y suena a que se traba.
   // Se deja un respiro mínimo; las marcas de palabra se corren lo mismo.
-  function trim(x, sr, marks) {
+  function trim(x, sr, marks, text, estimate) {
     const w = Math.round(sr / 100), n = Math.floor(x.length / w), e = new Float32Array(n);
     let top = 0;
     window.avBlood.energy(x,w,e);
@@ -298,7 +298,17 @@
     while (a < n && e[a] < min) a++;
     while (b > a && e[b - 1] < min) b--;
     a = Math.max(0, a - 3) * w; b = Math.min(n, b + 5) * w;
-    return { x: x.slice(a, b), marks: marks?.map((m) => Math.max(0, Math.round((m - a / sr) * 100) / 100)) };
+    const times=marks?.length ? Array.from(marks,m=>Math.max(0,m-a/sr))
+      : estimate(text,e.subarray(a/w,b/w),w/sr);
+    return { x:x.slice(a,b),marks:times };
+  }
+
+  async function speechResponse(r,text){
+    const {speechMarks}=await import('./src/focus.js');
+    const t=trim(r.audio,r.sr,r.marks,text,speechMarks);
+    const headers={'Content-Type':'audio/wav'};
+    if(t.marks?.length)headers['X-Marcas']=t.marks.join(',');
+    return new Response(wav(t.x,r.sr),{headers});
   }
 
   let pocket = null;
@@ -357,7 +367,7 @@
     }
     VOZ.backend = 'wasm';
     measure('pocket', r);
-    return new Response(wav(trim(r.audio, r.sr).x, r.sr), { headers: { 'Content-Type': 'audio/wav' } });
+    return speechResponse(r,req.text);
   }
 
   /* ---------- Mis voces (clonadas): la grabación queda solo en este navegador ---------- */
@@ -440,10 +450,11 @@
       piper.postMessage({id,text:req.text,voice:req.voice,expr:req.expr});
     });
     measure('piper',r);
-    return new Response(wav(trim(r.audio,r.sr).x,r.sr),{headers:{'Content-Type':'audio/wav'}});
+    return speechResponse(r,req.text);
   }
-  // Caché de lectura reciente de escritorio, independiente de las descargas elegidas.
-  const speechCache='av-desktop-recent-v1';
+  // Caché de lectura reciente de Chatterbox, independiente de las descargas elegidas.
+  const speechCache=desktop?'av-desktop-recent-v1':'av-web-recent-cb-v1';
+  if(!desktop)window.addEventListener('cb-removed',()=>forgetRecent().catch(()=>{}));
   async function recentKey(req){
     if(!req.book||req.temporary||!globalThis.caches)return null;
     const info=req.voice.startsWith('c:')?await get('voices',req.voice.slice(2)):null;
@@ -452,23 +463,24 @@
     return '/__recent/'+encodeURIComponent(req.book)+'/'+Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   }
   async function forgetRecent(book){
-    if(!desktop||!globalThis.caches)return;
+    if(!globalThis.caches)return;
     if(!book)return caches.delete(speechCache);
     const cache=await caches.open(speechCache);
     for(const k of await cache.keys())if(new URL(k.url).pathname.startsWith('/__recent/'+encodeURIComponent(book)+'/'))await cache.delete(k);
   }
   async function recentSpeech(req){
+    const generate=desktop?desktopTTS:webChatterbox;
     const key=await recentKey(req).catch(()=>null);
-    if(!key)return inLane('chatterbox',req,()=>desktopTTS(req));
+    if(!key)return inLane('chatterbox',req,()=>generate(req));
     const cache=await caches.open(speechCache).catch(()=>null);
     const hit=cache?await cache.match(key).catch(()=>null):null;
     if(hit)return hit;
     return inLane('chatterbox',req,async()=>{
-      const audio=await desktopTTS(req);
+      const audio=await generate(req);
       try{
         if(cache&&await get('books',req.book)&&key===await recentKey(req)){
           const keys=await cache.keys();
-          for(const k of keys.slice(0,Math.max(0,keys.length-255)))await cache.delete(k);
+          for(const k of keys.slice(0,Math.max(0,keys.length-(desktop?255:63))))await cache.delete(k);
           await cache.put(key,audio.clone());
         }
       }catch{/* Sin espacio se sigue leyendo en memoria. */}
@@ -520,12 +532,12 @@
     });
     measure('chatterbox',r);
     VOZ.backend='Chatterbox';
-    return new Response(wav(trim(r.audio,r.sr).x,r.sr),{headers:{'Content-Type':'audio/wav'}});
+    return speechResponse(r,req.text);
   }
   VOZ.personalEngine=personalEngine;
   async function tts(req) {
     if((req.voice==='cb:aeda'||(req.voice?.startsWith('c:')&&personalEngine()==='chatterbox')))
-      return desktop?recentSpeech(req):inLane('chatterbox',req,()=>webChatterbox(req));
+      return recentSpeech(req);
     if(req.voice?.startsWith('pi:'))return inLane('piper',req,()=>piperTTS(req));
     if (req.voice?.startsWith('pk:') || req.voice?.startsWith('c:')) return inLane('pocket', req, () => pocketTTS(req));
     return inLane('kokoro', req, () => kokoroTTS(req));
@@ -536,10 +548,7 @@
     const r = await call({ type: 'tts', text: req.text, latin:req.latin, voice, speed: Math.max(0.5, Math.min(2, req.speed || 1)), lang: req.lang });
     VOZ.backend = r.backend;
     measure('kokoro', r);
-    const headers = { 'Content-Type': 'audio/wav' };
-    const t = trim(r.audio, r.sr, r.marks);
-    if (t.marks) headers['X-Marcas'] = t.marks.join(','); // cuándo empieza cada palabra (modo TDAH)
-    return new Response(wav(t.x, r.sr), { headers });
+    return speechResponse(r,req.text);
   }
 
   /* ---------- Copia de seguridad: toda la biblioteca en un solo archivo .aedovox (también se aceptan los .vozalta de antes) ----------
@@ -740,7 +749,7 @@
   // En el iPhone, Safari deja la página abierta en memoria días enteros y, si la cierra, la restaura con la copia vieja
   // sin preguntarle al servidor: un arreglo publicado no llegaba nunca. Al abrir y al volver a la pestaña se compara con
   // version.txt y, si hay una más nueva, se recarga sola. Nunca corta una lectura ni algo a medio hacer (VOZ_APP.idle).
-  const VERSION = '2026-12-30 11:26'; // la pone _pruebas/sellar-version.py
+  const VERSION = '2026-12-30 18:16'; // la pone _pruebas/sellar-version.py
   VOZ.version = VERSION;
   let checking = false;
   async function update(wait = 0) {

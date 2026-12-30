@@ -52,7 +52,7 @@ export async function generate(key,req,getAudio){
    finally{encoder.terminate()}
   }
   reader??=new Worker('/voz/chatterbox.js',{type:'module'});
-  return await call(reader,{text:req.text,lang:req.lang,profile:profile.data});
+  return await call(reader,{text:req.text,lang:req.lang,expr:req.expr,profile:profile.data});
  }catch(e){reader?.terminate();reader=null;throw e}
  finally{active=false}
 }

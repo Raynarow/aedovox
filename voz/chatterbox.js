@@ -25,7 +25,7 @@ function encode(text,lang,{model:{vocab},ranks}){
  }
  return [...out,0,6561,6561];
 }
-async function speak(text,lang,model,progress){
+async function speak(text,lang,model,progress,expression){
  const {prefix,prompt,speaker_embeddings,speaker_features,embed,lm,decoder}=model;
  let tokens=encode(text,lang,model),length=0;
  const past={},spoken=[],seen=new Set([6561]);
@@ -33,7 +33,7 @@ async function speak(text,lang,model,progress){
  for(let step=0;step<Math.min(450,65+text.length*3);step++){
   if(step%10===0)progress(step);
   const positions=step?[step]:tokens.map((id,i)=>id>=6561?0:i-1);
-  const result=await embed.run({input_ids:ids(tokens),position_ids:ids(positions),exaggeration:floats(Float32Array.of(.5),[1])});
+  const result=await embed.run({input_ids:ids(tokens),position_ids:ids(positions),exaggeration:floats(Float32Array.of(expression),[1])});
   let inputs_embeds=result[embed.outputNames[0]];
   if(!step){
    const data=new Float32Array(prefix.length+inputs_embeds.data.length);
@@ -57,15 +57,16 @@ async function speak(text,lang,model,progress){
  return output[decoder.outputNames[0]].data;
 }
 let ready;
-self.onmessage=async({data:{id,text,lang,profile}})=>{
+self.onmessage=async({data:{id,text,lang,expr,profile}})=>{
  try{
+  const expression=expr==='sutil' ? .35 : expr==='expresiva' ? .9 : .5;
   const [prefix,prompt,speaker,features]=profile;
   const model={...await (ready??=load()),prefix,prompt,speaker_embeddings:floats(speaker,[1,192]),speaker_features:floats(features,[1,features.length/80,80])};
   const start=performance.now(),parts=[];
   let value=text.trim();
   while(value){
    const cut=value.length<=150?value.length:value.lastIndexOf(' ',150)>0?value.lastIndexOf(' ',150):150;
-   parts.push(await speak(value.slice(0,cut),lang,model,step=>self.postMessage({id,step,part:parts.length+1})));
+   parts.push(await speak(value.slice(0,cut),lang,model,step=>self.postMessage({id,step,part:parts.length+1}),expression));
    value=value.slice(cut).trim();
   }
   const audio=new Float32Array(parts.reduce((sum,x)=>sum+x.length,0));

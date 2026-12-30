@@ -435,8 +435,8 @@ function showPlayer() {
   $('#b-trip').hidden = P.mode === 'trip';
   $('#b-voice').hidden = P.mode === 'trip';
   $('#b-toc').hidden = P.mode === 'trip';
-  // Sin conexión (viaje) no hay texto del libro: solo queda el modo TDAH en esta fila.
-  for (const id of ['#b-view', '#b-mark', '#b-bookmark', '#b-notes']) $(id).hidden = P.mode === 'trip';
+  // En viaje se puede leer el texto incluido en cada tramo.
+  for (const id of ['#b-mark', '#b-bookmark', '#b-notes']) $(id).hidden = P.mode === 'trip';
   setMarking(false);
   updateRate();
   renderText();
@@ -660,6 +660,8 @@ function renderText() {
 }
 
 function afterText() {
+  if(!$('#p-text').hidden){prepareWords();scheduleWords()}
+  if(P.mode==='trip')updateTripPage();
   updateNowPlaying();
   const ci = chapterIndex(P.pos);
   $('#p-chapter').textContent = ci >= 0 ? P.chapters[ci].title : (P.book.author || '');
@@ -717,24 +719,103 @@ function fillSentence(box, page, i, pending) {
   box.append(txt.slice(pos));
 }
 
-// Dos vistas de lectura: "enfoque" (la frase que suena, con la anterior y la siguiente) y "página" (el texto corrido,
-// que sigue la lectura y se puede recorrer con el dedo). Subrayar siempre usa la página.
-P.view = localStorage.getItem('va-lectura') === 'pagina' ? 'pagina' : 'enfoque';
-const showPage = () => !!P.pages && (P.marking || P.view === 'pagina');
+const modes={pagina:'enfoque',enfoque:'escucha',escucha:'pagina'};
+const savedView=localStorage.getItem('va-lectura');
+P.view=Object.hasOwn(modes,savedView)?savedView:'enfoque';
+const showPage=()=>!!P.pages && (P.marking||P.view==='pagina');
+function applyView(scroll=true){
+  const view=P.marking?'pagina':P.view;
+  const page=showPage();
+  $('#p-page').hidden=!page;
+  $('#p-listen').hidden=view!=='escucha';
+  $('#p-listen strong').textContent=P.book?.title||'';
+  $('#trip-page').hidden=!(P.mode==='trip'&&view==='pagina');
+  $('#p-text').hidden=page||view==='escucha'||!$('#trip-page').hidden;
+  const next={pagina:'Página',enfoque:'Enfoque',escucha:'Escucha'}[modes[view]];
+  $('#b-view small').textContent=next;
+  $('#b-view').setAttribute('aria-label','Cambiar a '+next);
+  if(page)renderPage(scroll);
+}
+function toggleView(){
+  P.view=modes[P.marking?'pagina':P.view];
+  localStorage.setItem('va-lectura',P.view);
+  setMarking(false);
+  renderText();
+}
+$('#p-toggle').onclick=togglePlay;
 
-function applyView(scroll = true) {
-  const page = showPage();
-  $('#p-page').hidden = !page;
-  $('#p-text').hidden = page;
-  $('#b-view').setAttribute('aria-pressed', String(P.view === 'pagina'));
-  if (page) renderPage(scroll);
+let tripTimeline,tripPage,focusFrame,activeWord,wordPieces=[];
+function updateTripPage(){
+  const box=$('#trip-page');
+  if(box.hidden||!P.timeline.length)return;
+  const index=Math.max(0,P.cur),page=P.timeline[index]?.[1];
+  if(tripTimeline!==P.timeline||tripPage!==page){
+    tripTimeline=P.timeline;tripPage=page;
+    box.replaceChildren();
+    P.timeline.forEach(([t,p,,text],i)=>{
+      if(p!==page)return;
+      const span=el('span','s',text);
+      span.dataset.index=i;
+      span.onclick=()=>{audio.currentTime=t+.01};
+      box.append(span,' ');
+    });
+  }
+  box.querySelector('.now')?.classList.remove('now');
+  const current=box.querySelector('[data-index="'+index+'"]');
+  current?.classList.add('now');
+  if(Date.now()-touchedAt>3000)current?.scrollIntoView({block:'center'});
 }
-function toggleView() {
-  P.view = P.view === 'pagina' ? 'enfoque' : 'pagina';
-  localStorage.setItem('va-lectura', P.view);
-  P.shownPage = null;
-  applyView();
+$('#trip-page').addEventListener('touchstart',()=>{touchedAt=Date.now()},{passive:true});
+
+// Split text nodes only, preserving the user's existing clickable highlights.
+function prepareWords(){
+  activeWord=-1;wordPieces=[];
+  const box=$('#t-now'),walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  let space=true;
+  for(const node of nodes){
+    const fragment=document.createDocumentFragment();
+    for(const token of node.data.match(/\s+|\S+/gu)||[]){
+      if(!token.trim()){space=true;fragment.append(token);continue}
+      if(space)wordPieces.push([]);
+      const part=el('span',null,token);
+      wordPieces.at(-1).push(part);
+      fragment.append(part);space=false;
+    }
+    node.replaceWith(fragment);
+  }
 }
+function followWords(){
+  focusFrame=0;
+  if(!P.book||$('#player').hidden||$('#p-text').hidden||audio.paused||audio.ended||silent())return;
+  const index=currentIndex();
+  if(index>=0&&index!==P.cur&&!audio.seeking)onTime();
+  const current=P.timeline[index];
+  if(current&&wordPieces.length){
+    const t=Math.max(0,audio.currentTime-current[0]);
+    const at=t+Math.min(.16*audio.playbackRate,t*.75);
+    const marks=current[4];
+    let i=-1;
+    if(marks?.length===wordPieces.length){
+      while(i+1<marks.length&&marks[i+1]<=at)i++;
+    }else{
+      const duration=(P.timeline[index+1]?.[0]-current[0])||$('#t-now').textContent.length/13;
+      i=Math.min(wordPieces.length-1,Math.floor(at/Math.max(.3,duration)*wordPieces.length));
+    }
+    if(activeWord!==i){
+      for(const n of wordPieces[activeWord]||[])n.classList.remove('spoken-word');
+      for(const n of wordPieces[i]||[])n.classList.add('spoken-word');
+      activeWord=i;
+      const word=wordPieces[i]?.[0],area=$('#p-text').getBoundingClientRect();
+      if(word&&(word.getBoundingClientRect().top<area.top||word.getBoundingClientRect().bottom>area.bottom))
+        word.scrollIntoView({block:'center'});
+    }
+  }
+  scheduleWords();
+}
+function scheduleWords(){if(!focusFrame)focusFrame=requestAnimationFrame(followWords)}
+audio.addEventListener('playing',scheduleWords);
 
 function setMarking(on) {
   P.marking = on && !!P.pages;
@@ -1143,6 +1224,7 @@ function setPlayButton() {
   if (playing() !== wasPlaying) { wasPlaying = playing(); if (!$('#home').hidden) renderHome(); }
   const b = $('#b-play');
   const on = !audio.paused || P.waiting;
+  $('#p-toggle').textContent=on?(P.waiting?'Cancelar':'Ⅱ Pausar'):'▶ Reproducir';
   b.textContent = on && !P.waiting ? '❚❚' : '▶';
   b.setAttribute('aria-label', on ? 'Pausar' : 'Reproducir');
   b.classList.toggle('busy', P.waiting);

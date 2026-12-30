@@ -1761,6 +1761,11 @@ function pickVoice(lang) {
   return initialVoice(lang,saved,k,c);
 }
 
+function updateExpression(voice){
+  const enabled=['chatterbox','kokoro','piper'].includes(voice?.engine);
+  $('#expr').classList.toggle('supported',enabled);
+  return enabled;
+}
 function fillVoiceSelect() {
   const { c, k, sys } = voiceOptions(R.lang);
   const sel = $('#voice');
@@ -1782,6 +1787,7 @@ function fillVoiceSelect() {
   for (const [label, opts] of groups) sel.append(group(label, opts));
   if (sys.length) sel.append(group('Voces del sistema', sys));
   const v = pickVoice(R.lang);
+  updateExpression(v);
   if (v) sel.value = v.value;
   else sel.innerHTML = '<option>No hay voces para este idioma</option>';
 }
@@ -1910,13 +1916,13 @@ const BUFFER_MAX_MS = 15000;
 const engineSpeed = (engine) => window.VOZ_WEB?.speed?.[engine] || 0; // 0: todavía no se midió
 
 function aheadTexts(engine) {
-  if(engine==='chatterbox')return upcoming(window.AV_DESKTOP?16:1);
+  if(engine==='chatterbox'&&window.AV_DESKTOP)return upcoming(16);
   if (!IS_WEB) return upcoming(engine === 'clone' ? 3 : 2);
   const v = engineSpeed(engine);
   const want = blood.buffer(v,settings.rate);
   const out = [];
   let chars = 0;
-  for (const t of upcoming(16)) { if (chars >= want) break; out.push(t); chars += t.length; }
+  for (const t of upcoming(engine==='chatterbox'?4:16)) { if (chars >= want) break; out.push(t); chars += t.length; }
   return out;
 }
 
@@ -2485,7 +2491,7 @@ function speakCurrent() {
       const items = list.map((t, i) => ({ len: t.length, done: () => ttsDone.has(keys[i]), playback: neuralSpeed(t, choice.engine).playback }));
       playParts([once(async () => {
         const url = await now;
-        if (choice.engine!=="chatterbox"&&!ready&&!pausedClip&&!savedAudio(R.book.id)) await fillBuffer(token, choice.engine, items, jobs);
+        if (!ready&&!pausedClip&&!savedAudio(R.book.id)) await fillBuffer(token, choice.engine, items, jobs);
         return url;
       })]).then(() => { if (token === R.token) R.flowing = true; }).catch(fail);
       return;
@@ -4184,6 +4190,13 @@ function mVoices() {
       $('#lang').dispatchEvent(new Event('change'));
       mVoices();
     }));
+    if(updateExpression(pickVoice(R.lang))){
+      const opts=[...$('#expr input')].map(input=>[input.value,input.nextElementSibling.textContent]);
+      body.append(el('h4','',$('#expr legend').textContent),mChips(opts,settings.expr,value=>{
+        document.querySelector('#expr input[value="'+value+'"]').click();
+        mVoices();
+      }));
+    }
     body.append(el('h4', '', 'Más'),
       mOpt('+ Clonar una voz', '', () => { mCloseSheet(); openVoices(); }, 'act'),
       mOpt('Pronunciación', '', () => { mCloseSheet(); $('#pron-link').click(); }, 'act'));
@@ -4301,6 +4314,7 @@ $('#voice').onchange = async (e) => {
     e.target.value=next;
   }
   settings.voices[R.lang] = next;
+  updateExpression(pickVoice(R.lang));
   saveSettings();
   saveBookPrefs();
   if (pickVoice(R.lang)?.engine === 'clone') warmClone(); else cancelPrep();

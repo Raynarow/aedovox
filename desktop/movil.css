@@ -144,7 +144,16 @@ mark.hl.note-end::after { content: "✎"; font-size: .7em; margin-left: 2px; ver
 .back { color: var(--accent); font-weight: 600; padding: 8px 0; }
 
 /* Lo que se está subrayando con el dedo */
-#b-view[aria-pressed="true"] { background: var(--surface2); border-radius: 12px; }
+#b-view,#b-view small{color:var(--accent)}
+#p-listen{flex:1;min-height:0;text-align:center;align-content:center;overflow:auto}
+#p-listen strong{display:block;font:500 26px/1.4 var(--serif);margin-bottom:24px;overflow-wrap:anywhere}
+#p-toggle{font-size:22px;padding:16px 32px}
+#t-now .spoken-word{text-decoration:underline solid var(--accent) .105em;text-underline-offset:.18em}
+.p-text{overflow:auto;justify-content:flex-start}
+.p-text p{flex-shrink:0;overflow-wrap:anywhere}
+#t-prev{margin-top:auto}
+#t-next{margin-bottom:auto}
+@media(max-width:360px){.p-tools button{min-width:0;flex:1}}
 .p-page .chips { justify-content: center; margin-top: 18px; }
 .p-page .chips .on { background: var(--accent); color: var(--accent-ink); }
 

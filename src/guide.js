@@ -102,6 +102,7 @@ const steps=[
 'Ajuda em ?|Reabra este guia quando quiser. Espaço inicia ou pausa, ← e → mudam de frase, M marca a página e ⌘F ou Ctrl+F busca no livro. Esc fecha o guia.']
 ];
 const el=id=>document.getElementById(id);
+const download=el('dl-card');
 const tip=el('player-tip'),prev=el('guide-prev'),next=el('guide-next'),skip=el('player-tip-ok');
 const lang=({es:1,en:2,pt:3})[document.documentElement.lang]||1;
 const labels=[null,['Omitir','Anterior','Siguiente','Listo'],['Skip','Previous','Next','Done'],['Pular','Anterior','Próximo','Concluir']][lang];
@@ -117,6 +118,11 @@ function place(){
  const x=rect?rect.left+(rect.width-tip.offsetWidth)/2:(innerWidth-tip.offsetWidth)/2;
  tip.style.top=Math.max(8,Math.min(y,innerHeight-tip.offsetHeight-8))+'px';
  tip.style.left=Math.max(8,Math.min(x,innerWidth-tip.offsetWidth-8))+'px';
+ // Keep the first voice download and its cancel button clear of the tour.
+ const bounds=tip.getBoundingClientRect();
+ const above=bounds.top>innerHeight-bounds.bottom;
+ download.dataset.guide=above?'above':'below';
+ download.style.setProperty('--guide-edge',(above?innerHeight-bounds.top:bounds.bottom)+12+'px');
 }
 function render(){
  const [title,body]=list[index][lang].split('|');
@@ -129,7 +135,11 @@ function render(){
  el('guide-copy').scrollTop=0;
  place();
 }
-function hide(){tip.hidden=true;clear()}
+function hide(){
+ tip.hidden=true;clear();
+ delete download.dataset.guide;
+ download.style.removeProperty('--guide-edge');
+}
 function dismiss(){
  const focused=tip.contains(document.activeElement);
  hide();
@@ -169,3 +179,13 @@ document.addEventListener('keydown',e=>{
 new ResizeObserver(place).observe(tip);
 window.addEventListener('resize',place);
 export const guide={open,hide};
+
+// The bar can wrap on narrow screens, in PDFs or with larger text.
+const toolbar=document.querySelector('#reader .av-bar');
+const layout=new ResizeObserver(()=>{
+ if(!toolbar.getClientRects().length)return;
+ download.style.setProperty('--reader-toolbar-end',Math.ceil(toolbar.getBoundingClientRect().bottom+8)+'px');
+ place();
+});
+layout.observe(toolbar);
+layout.observe(el('m-top'));

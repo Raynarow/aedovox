@@ -55,6 +55,15 @@ export function install({blood,context}){
    }else save(file.name,file);
   }catch(e){txt('backup-note',e.message)}
  });
+ // One control and one state even when rotating the device during playback.
+ const compact=matchMedia('(max-width:640px)');
+ const switcher=id('mode'),bar=switcher.parentElement;
+ function placeSwitcher(){
+  const row=document.getElementById('mb-mark').parentElement;
+  (compact.matches?row:bar).prepend(switcher);
+ }
+ compact.addEventListener('change',placeSwitcher);
+ placeSwitcher();
  function view(mode,drive=false){
   reader.dataset.view=mode;
   reader.classList.toggle('m-page',mode==='page');
@@ -62,7 +71,11 @@ export function install({blood,context}){
   reader.classList.toggle('av-listening',mode==='listen');
   reader.classList.toggle('av-driving',drive);
   id('listen').hidden=mode!=='listen';
-  txt('mode',{page:'Enfoque',focus:'Escucha',listen:'Página'}[mode]);
+  const target={page:'Enfoque',focus:'Escucha',listen:'Página'}[mode];
+  switcher.querySelector('small').textContent=target;
+  const label=window.VOZ_I18N?.t(target)||target;
+  switcher.title=({es:'Cambiar a ',pt:'Mudar para ',en:'Switch to '}[document.documentElement.lang]||'')+label;
+  switcher.setAttribute('aria-label',switcher.title);
   line();
  }
  function line(){
