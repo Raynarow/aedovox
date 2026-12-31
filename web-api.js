@@ -749,7 +749,7 @@
   // En el iPhone, Safari deja la página abierta en memoria días enteros y, si la cierra, la restaura con la copia vieja
   // sin preguntarle al servidor: un arreglo publicado no llegaba nunca. Al abrir y al volver a la pestaña se compara con
   // version.txt y, si hay una más nueva, se recarga sola. Nunca corta una lectura ni algo a medio hacer (VOZ_APP.idle).
-  const VERSION = '2026-12-30 18:16'; // la pone _pruebas/sellar-version.py
+  const VERSION = '2026-12-30 23:49'; // la pone _pruebas/sellar-version.py
   VOZ.version = VERSION;
   let checking = false;
   async function update(wait = 0) {

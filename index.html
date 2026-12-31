@@ -124,7 +124,7 @@
         <span>Tus archivos y tu progreso quedan solo en este navegador.</span>
         <span class="foot-lang"><button type="button" class="link" data-ui-lang="es">Español</button> · <button type="button" class="link" data-ui-lang="en">English</button> · <button type="button" class="link" data-ui-lang="pt">Português</button></span>
         <button id="restore-link" type="button" class="link">Restaurar una copia</button>
-        <span class="foot-code"><a class="js-code" href="#" hidden>Código</a><small>Beta 2</small></span>
+        <span class="foot-code"><a class="js-code" href="#" hidden>Código</a><small>Beta 2.1</small></span>
       </nav>
     </footer>
   </div>
@@ -168,8 +168,11 @@
 
     <div id="m-bottom" class="m-bottom web-only">
       <div class="m-progress">
-        <div class="m-bar"><i id="m-bar"></i></div>
-        <div class="m-info"><span id="m-where" role="button" tabindex="0"></span><span id="m-status"></span></div>
+        <div class="mobile-track">
+          <div class="m-bar"><i id="m-bar"></i></div>
+          <input id="mobile-slider" type="range" min="1" max="1" value="1" aria-label="Página">
+        </div>
+        <div class="m-info"><span id="m-where" role="button" tabindex="0"></span><button id="mobile-undo" type="button" class="link seek-undo" hidden></button><span id="m-status"></span></div>
       </div>
       <div class="m-controls">
         <button id="mb-prev" class="ic" type="button" aria-label="Frase anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.2"/><path d="M19 5.6v12.8L8.8 12z"/></svg></button>
@@ -198,6 +201,7 @@
         <button id="prev-page" class="icon-btn small" aria-label="Página anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="2.6" height="14" rx="1.2"/><path d="M19 5.6v12.8L8.8 12z"/></svg></button>
         <input id="page-slider" type="range" min="1" max="1" value="1" aria-label="Página">
         <button id="next-page" class="icon-btn small" aria-label="Página siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.4" y="5" width="2.6" height="14" rx="1.2"/><path d="M5 5.6v12.8L15.2 12z"/></svg></button>
+        <button id="page-undo" type="button" class="link seek-undo" hidden></button>
         <span id="page-label" class="muted nowrap page-label" role="button" tabindex="0"></span>
       </div>
 
@@ -244,6 +248,18 @@
       <p id="clone-prep" class="tip" role="status" hidden></p>
     </footer>
     <!-- Ayuda la primera vez que se abre el reproductor -->
+    <aside id="page-preview" hidden aria-labelledby="page-caption">
+      <header><span id="page-caption"></span><strong id="page-number" aria-live="polite"></strong></header>
+      <div class="preview-paper">
+        <div id="page-image" aria-hidden="true"></div>
+        <p id="page-excerpt" dir="auto"></p>
+      </div>
+      <div id="page-chapter" dir="auto"></div>
+      <div class="preview-actions">
+        <button id="page-cancel" type="button" class="btn ghost"></button>
+        <button id="page-go" type="button" class="btn primary"></button>
+      </div>
+    </aside>
     <aside id="player-tip" class="player-tip" aria-labelledby="player-tip-title" hidden>
       <div class="guide-row"><span id="guide-count"></span><button id="player-tip-ok" class="link" type="button">Omitir</button></div>
       <div id="guide-copy" aria-live="polite" aria-atomic="true">
@@ -482,7 +498,7 @@
       <input id="voice-file" type="file" accept="audio/*,video/*,.wav,.wave,.m4a,.mp3,.aac,.caf,.aif,.aiff,.flac,.ogg,.opus,.mp4,.mov" hidden>
     </div>
     <audio id="rec-preview" controls hidden></audio>
-    <p id="rec-info" class="muted"></p>
+    <p id="rec-info" class="muted" role="status"></p>
     <label class="field" id="voice-name-field">Nombre de la voz
       <input id="voice-name" maxlength="40" placeholder="Ej.: Mi voz, Mamá, Juan">
     </label>

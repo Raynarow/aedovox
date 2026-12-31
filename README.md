@@ -2,7 +2,7 @@
 
 <img src="icono-180.png" width="96" height="96" alt="Aedovox">
 
-# Aedovox Beta 2
+# Aedovox Beta 2.1
 
 **Escuchá tus propios textos con voces naturales. Gratis, sin cuenta y entero en tu navegador.**
 
@@ -28,9 +28,11 @@ Todo pasa en tu dispositivo: el archivo no sale de tu navegador y la voz se gene
 
 ## Web y escritorio
 
-[Beta 1](https://github.com/Raynarow/aedovox/tree/web-beta-1) → [Beta 2](https://github.com/Raynarow/aedovox/releases/tag/web-beta-2)
+[Beta 1](https://github.com/Raynarow/aedovox/tree/web-beta-1) → [Beta 2](https://github.com/Raynarow/aedovox/releases/tag/web-beta-2) → [Beta 2.1](https://github.com/Raynarow/aedovox/releases/tag/web-beta-2.1)
 
-[Usar la web](https://aedovox.com/) · [Descargar Desktop Alpha 1](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1) · [Instalación y requisitos](desktop/README.md)
+[Usar la web](https://aedovox.com/) · [Descargar Desktop Alpha 1.1](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1.1) · [Instalación y requisitos](desktop/README.md)
+
+En la Beta 2.1 y la Alpha 1.1 podés arrastrar la barra para ver un fragmento y el capítulo antes de confirmar el salto. Deshacer (⌘Z o Ctrl+Z) recupera la frase donde estabas. En PDF también aparece una miniatura de la página.
 
 La Beta 2 incorpora Aeda en tres idiomas, Daniela de Argentina, narradores por personaje, repaso con tarjetas y exportación de notas. Podés guardar capítulos con seguimiento de lectura, exportar WAV o MP3, cifrar una copia y llevar el progreso de varios libros con QR.
 
@@ -182,7 +184,7 @@ Your lecture notes, the book you bought, the paper someone sent you: they're you
 
 An optional 1.56 GB Chatterbox download from Hugging Face supports Aeda and personal voices in the browser. Local synthesis may take minutes per sentence.
 
-[Desktop Alpha 1 for macOS, Windows and Linux](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1) uses Chatterbox by default and offers Pocket as an alternative. It requires Python and a separate model download.
+[Desktop Alpha 1.1 for macOS, Windows and Linux](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1.1) uses Chatterbox by default and offers Pocket as an alternative. It requires Python and a separate model download.
 
 ### Features
 - **Reads PDF, EPUB, MOBI, Word (.docx), LibreOffice (.odt), RTF, web pages (.html), FB2, Markdown, TXT and photos of pages** in **English, Spanish and Portuguese**, with automatic language detection; Brazilian Portuguese has its own natural voices (Dora, Alex and Santa).

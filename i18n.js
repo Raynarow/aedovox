@@ -561,6 +561,12 @@
     ["Quitar reparto","Clear cast","Limpar elenco"],
     ["Elegí una voz","Choose a voice","Escolha uma voz"],
     ["Controles grandes","Large controls","Controles grandes"],
+    ["Esperando acceso al micrófono…","Waiting for microphone access…","Aguardando acesso ao microfone…"],
+    ["Permití el micrófono para Aedovox en Ajustes del Sistema → Privacidad y seguridad → Micrófono. Después volvé a abrir la aplicación.","Allow Aedovox in System Settings → Privacy & Security → Microphone. Then reopen the app.","Permita o acesso do Aedovox em Ajustes do Sistema → Privacidade e Segurança → Microfone. Depois reabra o aplicativo."],
+    ["Revisá el permiso del micrófono para Aedovox en los ajustes del sistema.","Check microphone access for Aedovox in your system settings.","Confira o acesso do Aedovox ao microfone nos ajustes do sistema."],
+    ["No se encontró un micrófono. Conectá uno y volvé a intentar.","No microphone found. Connect one and try again.","Nenhum microfone encontrado. Conecte um e tente novamente."],
+    ["No se pudo iniciar la grabación. Revisá el dispositivo de entrada y volvé a intentar.","Could not start recording. Check your input device and try again.","Não foi possível iniciar a gravação. Confira o dispositivo de entrada e tente novamente."],
+    ["No se recibió audio del micrófono.","No audio was received from the microphone.","Não recebemos áudio do microfone."],
     ["Enfoque","Focus","Foco"],
     ["Concentración","Focus","Foco"],
     ["La exportación usa la voz neuronal elegida a velocidad normal. Para libros largos, guardá una parte por vez.","Audio uses the selected neural voice at normal speed. For long books, save one section at a time.","O áudio usa a voz neural escolhida na velocidade normal. Para livros longos, salve uma parte por vez."],
@@ -601,7 +607,7 @@
   if (!dict) return;
 
   // Lo que es tuyo (el texto de los libros, títulos, notas, nombres de estanterías) no se traduce.
-  const KEEP = '#player-tip, #av-chapters, #pdf-area, #av-title, #av-audio-voice, #av-cast, #notes-flash blockquote, #flash-answer, #anki-options option, .foot-lang, #text, #m-text, .m-title, .page-text, .card-title, .reader-title, .np-title, .info h2, .shelf-name, .shelf-title, .note-note, .note-go, .pron-from, .pron-to, #search-list, #book-dlg-title, .tdah-caption, .cover, script, style, textarea';
+  const KEEP = '#page-preview, #player-tip, #av-chapters, #pdf-area, #av-title, #av-audio-voice, #av-cast, #notes-flash blockquote, #flash-answer, #anki-options option, .foot-lang, #text, #m-text, .m-title, .page-text, .card-title, .reader-title, .np-title, .info h2, .shelf-name, .shelf-title, .note-note, .note-go, .pron-from, .pron-to, #search-list, #book-dlg-title, .tdah-caption, .cover, script, style, textarea';
   const ATTRS = ['title', 'aria-label', 'placeholder', 'label'];
   const keep = (el) => el && el.closest?.(KEEP);
 

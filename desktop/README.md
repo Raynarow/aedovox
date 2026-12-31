@@ -1,12 +1,12 @@
-# Aedovox Desktop Alpha 1
+# Aedovox Desktop Alpha 1.1
 
 Esta edición de prueba corre en una ventana de Qt. El motor principal es Chatterbox Multilingual. Podés seleccionar Aeda con Pocket desde el reproductor o cambiar el motor de tus voces en **Clonar voz**. El audio y los documentos se procesan en tu equipo. No hace falta una suscripción.
 
 ## Instalación
 
-Descargá tu ZIP desde [GitHub Releases](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1) y descomprimí la carpeta entera antes de abrirla. Conservá la carpeta descomprimida para iniciar la app en el futuro. Esta alpha se distribuye con código fuente y un lanzador por sistema. Los paquetes no están firmados.
+Descargá tu ZIP desde [GitHub Releases](https://github.com/Raynarow/aedovox/releases/tag/desktop-alpha-1.1) y descomprimí la carpeta entera antes de abrirla. Conservá la carpeta descomprimida para iniciar la app en el futuro. Esta alpha se distribuye con código fuente y un lanzador por sistema. Los paquetes no están firmados.
 
-Instalá Python de 64 bits (3.11, 3.12 o 3.13) con pip y venv. Para Linux también necesitás un entorno gráfico compatible con Qt 6, bibliotecas XCB, NSS y audio. En macOS usá Python arm64. Reservá unos 15 GB de disco para la instalación y los archivos temporales.
+Instalá Python de 64 bits (3.11, 3.12 o 3.13) con pip y venv. Para Linux también necesitás un entorno gráfico compatible con Qt 6, bibliotecas XCB, NSS y audio. En macOS usá Python arm64 con biblioteca compartida. El primer inicio crea Aedovox Alpha.app en la carpeta desktop. En adelante podés abrir esa aplicación directamente. Si movés la carpeta, ejecutá de nuevo Abrir Aedovox.command. Cuando grabes una voz, permití el acceso para Aedovox en Ajustes del Sistema → Privacidad y seguridad → Micrófono. Reservá unos 15 GB de disco para la instalación y los archivos temporales.
 
 | Sistema | Inicio desde la carpeta descomprimida | Estado |
 | --- | --- | --- |

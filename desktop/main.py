@@ -34,9 +34,9 @@ def download(item):
 
 def permission(request):
     kind=QWebEnginePermission.PermissionType
-    devices={kind.AudioCapture:'micrófono',kind.VideoCapture:'cámara'}
+    devices={kind.MediaAudioCapture:'micrófono',kind.MediaVideoCapture:'cámara'}
     device=devices.get(request.permissionType())
-    if (device and request.origin().authority()==server.host
+    if (device and request.origin().scheme()=="http" and request.origin().authority()==server.host
         and QMessageBox.question(view,'Aedovox',f'¿Permitir el uso de {device}?')==QMessageBox.Yes):
         request.grant()
     else:
@@ -67,7 +67,7 @@ if __name__=='__main__':
     page.permissionRequested.connect(permission)
     page.newWindowRequested.connect(external)
     view.setPage(page)
-    view.setWindowTitle('Aedovox Desktop Alpha 1')
+    view.setWindowTitle('Aedovox Desktop Alpha 1.1')
     view.resize(1180,820)
     view.load(QUrl('http://'+server.host+'/'))
     view.show()

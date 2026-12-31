@@ -1,3 +1,4 @@
+import {pagePreview} from './src/page-preview.js';
 import {focusTracker} from './src/focus.js';
 import {guide} from './src/guide.js';
 import {preview} from './src/academic.js';
@@ -2040,6 +2041,7 @@ async function openBook(id, autoplay = false) {
   }
   const book = (await db.books()).find((b) => b.id === id);
   if (!book) return;
+  navigation.reset();
   R.book = book; studio.reset();
   R.pages = (await db.getText(id)) || [];
   R.notes = await db.getNotes(id).catch(() => ({ bookmarks: [], highlights: [] }));
@@ -2064,7 +2066,6 @@ async function openBook(id, autoplay = false) {
   $('#reader').hidden = false;
   $('#reader-title').textContent = book.title;
   $('#lang').value = R.lang;
-  $('#page-slider').max = R.pages.length;
   $('#av-pdf-review').hidden=$('#toggle-view').hidden = !isPdf(book);
   if (!isPdf(book) && R.showPdf) $('#toggle-view').click();
   applyBookPrefs(book);
@@ -2128,6 +2129,7 @@ function showPlayerTip(force=false) {
 $('#av-help').onclick=()=>showPlayerTip(true);
 
 function closeBook() {
+  navigation.reset();
   guide.hide();
   stop();
   if(window.AV_DESKTOP)window.VOZ_WEB.keep([]);
@@ -2146,19 +2148,19 @@ function closeBook() {
 }
 
 function renderPage() {
-  const el = $('#text');
-  el.lang = R.lang;
+  const textArea = $('#text');
+  textArea.lang = R.lang;
   const sents = R.pages[R.page] || [];
-  el.replaceChildren();
+  textArea.replaceChildren();
   if (!sents.length) {
     const p = document.createElement('p');
     p.className = 'empty-page';
     p.textContent = `Esta ${isPdf(R.book) ? 'página' : 'parte'} no tiene texto para leer (puede ser una imagen o estar en blanco).`;
-    el.append(p);
+    textArea.append(p);
     if (isPdf(R.book) && !document.documentElement.classList.contains('web')) {
       const b = el('button', 'btn small', 'Reconocer el texto (escaneo)');
       b.onclick = () => ocrExisting(b);
-      el.append(b);
+      textArea.append(b);
     }
   }
   sents.forEach((txt, i) => {
@@ -2174,10 +2176,10 @@ function renderPage() {
       if (mark) { openHighlight(mark.dataset.id); return; }
       jumpTo(R.page, i);
     };
-    el.append(span);
+    textArea.append(span);
   });
   updateBookmarkBtn();
-  $('#page-slider').value = R.page + 1;
+  navigation.sync();
   $('.reader-main').scrollTop = 0;
   updateLabels();
   highlight();
@@ -2250,13 +2252,27 @@ function savePosition(now = false, closing = false) {
   else saveTimer = setTimeout(() => db.putBook(b), 400);
 }
 
+let pendingPdf;
+async function loadPdf() {
+  if (R.pdf) return R.pdf;
+  const book = R.book;
+  if (pendingPdf?.book === book) return pendingPdf.promise;
+  const promise = (async () => {
+    const blob = await db.getFile(book.id);
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    if (R.book !== book) { pdf.destroy(); return null; }
+    return R.pdf = pdf;
+  })();
+  pendingPdf = {book,promise};
+  try { return await promise; }
+  finally { if (pendingPdf?.promise === promise) pendingPdf = null; }
+}
+
 async function renderPdfPage() {
   const wrap = $('#pdf-wrap');
-  if (!R.pdf) {
-    const blob = await db.getFile(R.book.id);
-    R.pdf = await pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
-  }
-  const page = await R.pdf.getPage(R.page + 1);
+  const pdf = await loadPdf();
+  if (!pdf) return;
+  const page = await pdf.getPage(R.page + 1);
   const vp1 = page.getViewport({ scale: 1 });
   const scale = Math.min(2, (Math.min(wrap.clientWidth || 800, 1000) / vp1.width)) * (window.devicePixelRatio || 1);
   const vp = page.getViewport({ scale });
@@ -2988,6 +3004,7 @@ function renderPron() {
    ========================================================= */
 // "← Biblioteca" con el libro sonando: la lectura sigue y arriba queda una barra con pausa.
 function leaveReader() {
+  navigation.dismiss();
   guide.hide();
   window.TDAH?.newSession(); // los puntos del modo TDAH cuentan por sesión de lectura
   if (!R.playing) { closeBook(); return; }
@@ -3321,7 +3338,7 @@ async function pollPrep() {
 /* =========================================================
    Mis voces: grabar o subir una voz para clonarla
    ========================================================= */
-const VS = { wav: null, recorder: null, chunks: [], stream: null, timer: 0, target: null };
+const VS = { wav: null, recorder: null, release: null, target: null };
 
 function renderMyVoices() {
   window.VOZ_BACKUP?.refresh();
@@ -3610,7 +3627,7 @@ async function toReferenceWav(blob) {
 const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const AUDIO_EXT = /\.(wav|wave|m4a|mp3|aac|caf|aif|aiff|flac|ogg|oga|opus|webm|mp4|m4v|mov|3gp|amr)$/i;
 
-async function useRecording(blob) {
+async function useRecording(blob,session=recSession) {
   if (blob.name && !/^(audio|video)\//.test(blob.type) && !AUDIO_EXT.test(blob.name)) {
     toast('Ese archivo no parece un audio. Elegí una grabación (m4a, mp3 o wav) o un video con tu voz.', 6000);
     return;
@@ -3618,8 +3635,9 @@ async function useRecording(blob) {
   $('#rec-info').textContent = 'Leyendo el audio…';
   try {
     const { wav, seconds, bestFrom } = await toReferenceWav(blob);
+    if(session!==recSession)return;
     if (seconds < 6) {
-      toast(`La grabación quedó muy corta (${seconds.toFixed(0)} s). Hacen falta al menos 10 segundos de voz.`, 6000);
+      $('#rec-info').textContent=`La grabación quedó muy corta (${seconds.toFixed(0)} s). Hacen falta al menos 10 segundos de voz.`;
       return;
     }
     VS.wav = wav;
@@ -3632,10 +3650,10 @@ async function useRecording(blob) {
       : `${seconds.toFixed(0)} segundos de voz${seconds < 12 ? ' (alcanza, pero con 15 s o más se parece más)' : ''}.`;
   } catch (err) {
     console.warn(err);
-    $('#rec-info').textContent = '';
-    toast(IOS
+    if(session!==recSession)return;
+    $('#rec-info').textContent = IOS
       ? 'No pude leer ese audio. Probá con otro formato (m4a, mp3 o wav). Desde Notas de voz: tocá la grabación, Compartir, Guardar en Archivos, y elegila desde ahí.'
-      : 'No pude leer ese audio. Probá con otro formato (m4a, mp3 o wav).', 8000);
+      : 'No pude leer ese audio. Probá con otro formato (m4a, mp3 o wav).';
   }
   updateSaveButton();
 }
@@ -3675,36 +3693,74 @@ function updateSaveButton() {
   $('#save-voice').disabled = !(VS.wav && (VS.target || $('#voice-name').value.trim()) && $('#consent').checked);
 }
 
+let recSession=0;
+function recordingError(err){
+  if(err.name==='NotAllowedError'||err.name==='SecurityError'){
+    if(window.AV_DESKTOP&&/Mac/.test(navigator.platform))
+      return 'Permití el micrófono para Aedovox en Ajustes del Sistema → Privacidad y seguridad → Micrófono. Después volvé a abrir la aplicación.';
+    return window.AV_DESKTOP?'Revisá el permiso del micrófono para Aedovox en los ajustes del sistema.':'No tengo permiso para usar el micrófono. Revisalo en los ajustes del navegador.';
+  }
+  if(err.name==='NotFoundError')return 'No se encontró un micrófono. Conectá uno y volvé a intentar.';
+  return 'No se pudo iniciar la grabación. Revisá el dispositivo de entrada y volvé a intentar.';
+}
+
 async function toggleRecording() {
-  const btn = $('#rec');
-  if (VS.recorder) { VS.recorder.stop(); return; }
-  try {
-    VS.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true } });
-  } catch {
-    toast('No tengo permiso para usar el micrófono. Revisalo en los ajustes del navegador.', 6000);
+  const btn=$('#rec'), info=$('#rec-info');
+  if(btn.disabled)return;
+  if(VS.recorder){
+    if(VS.recorder.state!=='inactive')VS.recorder.stop();
     return;
   }
-  VS.chunks = [];
-  VS.recorder = new MediaRecorder(VS.stream);
-  VS.recorder.ondataavailable = (e) => VS.chunks.push(e.data);
-  VS.recorder.onstop = () => {
-    VS.stream.getTracks().forEach((t) => t.stop());
-    clearInterval(VS.timer);
-    btn.textContent = '● Grabar';
+  const session=++recSession;
+  const current=()=>session===recSession&&$('#voices-dlg').open;
+  let stream,recorder,timer;
+  const chunks=[];
+  const release=()=>{
+    clearInterval(timer);
+    stream?.getTracks().forEach(track=>track.stop());
+    if(session!==recSession)return;
+    VS.recorder=null;VS.release=null;
+    btn.disabled=false;
     btn.classList.remove('recording');
-    const blob = new Blob(VS.chunks, { type: VS.recorder.mimeType });
-    VS.recorder = null;
-    useRecording(blob);
+    btn.textContent='● Grabar';
   };
-  VS.recorder.start();
-  const t0 = Date.now();
-  btn.classList.add('recording');
-  btn.textContent = '■ Detener (0 s)';
-  VS.timer = setInterval(() => {
-    const s = Math.round((Date.now() - t0) / 1000);
-    btn.textContent = `■ Detener (${s} s)`;
-    if (s >= REF_MAX_S) VS.recorder?.stop();
-  }, 500);
+  btn.disabled=true;
+  info.textContent='Esperando acceso al micrófono…';
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}});
+    if(!current()){release();return}
+    recorder=new MediaRecorder(stream);
+    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+    recorder.onerror=e=>{
+      recorder.onstop=null;
+      release();
+      if(current())info.textContent=recordingError(e.error||e);
+    };
+    recorder.onstop=async()=>{
+      release();
+      if(!current())return;
+      if(!chunks.length){info.textContent='No se recibió audio del micrófono.';return}
+      btn.disabled=true;
+      try{await useRecording(new Blob(chunks,{type:recorder.mimeType}),session)}
+      finally{if(current())btn.disabled=false}
+    };
+    recorder.start();
+    VS.recorder=recorder;
+    btn.disabled=false;
+    info.textContent='';
+    btn.classList.add('recording');
+    btn.textContent='■ Detener (0 s)';
+    const t0=Date.now();
+    timer=setInterval(()=>{
+      const elapsed=Math.floor((Date.now()-t0)/1000);
+      btn.textContent='■ Detener ('+elapsed+' s)';
+      if(elapsed>=REF_MAX_S&&recorder.state!=='inactive')recorder.stop();
+    },500);
+    VS.release=release;
+  }catch(err){
+    release();
+    if(current())info.textContent=recordingError(err);
+  }
 }
 
 async function saveVoice() {
@@ -3787,8 +3843,8 @@ async function allowChatterbox(){
   });
 }
 if(window.AV_DESKTOP){
-  document.title='Aedovox · Alpha 1';
-  document.querySelector('.foot-code small').textContent='Alpha 1';
+  document.title='Aedovox · Alpha 1.1';
+  document.querySelector('.foot-code small').textContent='Alpha 1.1';
   for(const b of document.querySelectorAll('[data-desktop]'))b.hidden=false;
   $('#av-hq').textContent='Pocket';
   $('#av-natural').textContent='Kokoro';
@@ -3811,7 +3867,14 @@ $('#voice-file').onchange = async (e) => { const f = e.target.files[0]; if (f) a
 $('#voice-name').oninput = updateSaveButton;
 $('#consent').onchange = updateSaveButton;
 $('#save-voice').onclick = saveVoice;
-$('#voices-dlg').addEventListener('close', () => { if (VS.recorder) VS.recorder.stop(); if (VS.target) cancelAddSample(); });
+$('#voices-dlg').addEventListener('close', () => {
+  if(VS.recorder&&VS.recorder.state!=='inactive')VS.recorder.stop();
+  VS.release?.();
+  recSession++;
+  $('#rec').disabled=false;
+  if(!VS.wav)$('#rec-info').textContent='';
+  if(VS.target)cancelAddSample();
+});
 $('#add-sample-cancel').onclick = cancelAddSample;
 for (const i of document.querySelectorAll('input[name=rec-lang]')) i.onchange = () => setRecLang(recLang());
 
@@ -4272,7 +4335,7 @@ $('#prev-sent').onclick = () => stepSentence(-1);
 $('#next-sent').onclick = () => stepSentence(1);
 $('#prev-page').onclick = () => jumpTo(R.page - 1, 0);
 $('#next-page').onclick = () => jumpTo(R.page + 1, 0);
-$('#page-slider').onchange = (e) => jumpTo(Number(e.target.value) - 1, 0);
+const navigation = pagePreview({R,isPdf,chapterAt,jumpTo,loadPdf});
 
 const rate = $('#rate');
 rate.value = settings.rate;
@@ -4334,6 +4397,7 @@ $('#toggle-view').onclick = (e) => {
 };
 
 document.addEventListener('keydown', (e) => {
+  if (navigation.key(e)) return;
   const inLibrary = !$('#library').hidden && !document.querySelector('dialog[open]');
   if (inLibrary && SEL.on && e.key === 'Escape') { setSelecting(false); return; }
   if (inLibrary && SEL.on && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a' && !/INPUT|TEXTAREA/.test(e.target.tagName)) {

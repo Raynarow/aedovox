@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 import sys
 import zipfile
+import tempfile
+import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 OUT=ROOT/"dist"
@@ -22,17 +24,26 @@ def files():
         result.add(path)
     return result
 
+def archive_name(platform):
+    return "Aedovox-Web-Beta-2.1" if platform=="web" else "Aedovox-Desktop-Alpha-1.1-"+platform
+
 def build(platform):
+    name=archive_name(platform)
     paths=files()
     if platform=="web":
         paths.update({".htaccess","sitemap.xml"})
-        name="Aedovox-Web-Beta-2"
     else:
         paths.update("desktop/"+p for p in SOURCES+[LAUNCHERS[platform]])
-        if platform.startswith("macOS"):paths.add("desktop/mac-icon.png")
-        name="Aedovox-Desktop-Alpha-1-"+platform
+        if platform.startswith("macOS"):
+            paths.update({"desktop/mac-icon.png","desktop/Aedovox.icns","desktop/mac_app.py","desktop/mac-launcher.m"})
     archive=OUT/(name+".zip")
     with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED,compresslevel=1) as z:
+        if platform.startswith("macOS") and sys.platform=="darwin":
+            # Build once on the release Mac. Users do not need developer tools.
+            with tempfile.TemporaryDirectory() as tmp:
+                launcher=Path(tmp)/"mac-launcher"
+                subprocess.run([sys.executable,"-c","from desktop.mac_app import compile_launcher; import sys; compile_launcher(sys.argv[1])",str(launcher)],cwd=ROOT,check=True)
+                z.write(launcher,name+"/desktop/mac-launcher")
         for path in sorted(paths):
             method=zipfile.ZIP_STORED if path.endswith((".onnx",".bin",".epub",".gz",".flac")) else zipfile.ZIP_DEFLATED
             z.write(ROOT/path,path if platform=="web" else name+"/"+path,compress_type=method)
@@ -45,7 +56,19 @@ def build(platform):
     return digest+"  "+archive.name+"\n"
 
 if __name__=="__main__":
-    OUT.mkdir(exist_ok=True)
-    platforms=sys.argv[1:] or ["web",*LAUNCHERS]
+    args=sys.argv[1:]
+    if "--prueba" in args:
+        args.remove("--prueba")
+        OUT=OUT/"pruebas"
+    platforms=args or ["web",*LAUNCHERS]
+    if not set(platforms).issubset({"web",*LAUNCHERS}):
+        sys.exit("Plataforma desconocida")
+    if OUT.resolve()!=OUT:
+        sys.exit("No se permiten enlaces en la carpeta de salida")
+    OUT.mkdir(parents=True,exist_ok=True)
+    for target in ["SHA256SUMS.txt",*(archive_name(p)+".zip" for p in platforms)]:
+        path=OUT/target
+        if path.is_symlink() or (path.exists() and path.stat().st_nlink!=1):
+            sys.exit(f"Salida enlazada: {path}")
     lines=[build(osname) for osname in platforms]
     (OUT/"SHA256SUMS.txt").write_text("".join(lines))

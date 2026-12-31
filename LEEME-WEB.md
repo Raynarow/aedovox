@@ -1,4 +1,4 @@
-# Aedovox web Beta 2
+# Aedovox web Beta 2.1
 
 La web funciona como sitio estático en la raíz de un dominio HTTPS. No necesita Python, la aplicación de escritorio ni un servicio de síntesis. Conserva la base IndexedDB `voz-alta-web` de la primera versión en el mismo origen. El perfil de escritorio es independiente.
 
